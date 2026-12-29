@@ -49,14 +49,27 @@ Division of work: the PC collects data and runs rules and AI; the board only dis
 The key lives in `.key` (generated on first run); the URL is `.../static/knob/index.html#KEY`.
 
 ## Design decisions
-- Four screens: home (clock, sanity ring, Closure), sanity, PC, dailies.
+- Dailies screen: seven tasks in a ring around the character; tap one to add or remove it, hold the bottom to start; the knob moves the selection.
+- Three screens: home (clock, sanity ring and full time, Closure), PC, dailies. No separate sanity screen (the owner rejected it as redundant).
 - Speech: events are announced at once; small talk at least 30 minutes apart, and 2 hours for the same kind.
 - Privacy: only a category such as "gaming" or "coding" is kept. Window titles are never recorded or sent.
 - AI is off by default and turns on only if `deepseek_key.txt` exists.
 
+## Voice (decided 2026-12-29)
+- Use the open-source Xiaozhi stack: firmware `78/xiaozhi-esp32`, server `xinnan-tech/xiaozhi-esp32-server`, **with the server running on the owner's PC** and DeepSeek as the LLM (the key goes only in the server config). No cloud server.
+- Audio plays through the PC speakers, which needs a small server change (unverified); stop listening while it talks.
+- The official firmware does not support this knob board, so it must be ported (Waveshare's 1.85" series has the same display driver and resolution). The web simulator is a design reference; the device UI must be redrawn in C++.
+- The AI only gets whitelisted tools (expressions, sanity and PC status; starting MAA needs a tap to confirm). No shell or file access.
+
+## Division of work (as relayed by the owner)
+- GPT: skeletal animation sampling, frame fitting, JPEG export, resource pack tool, playback check on the PC.
+- Claude: resource pack reading on the ESP32, JPEG decoding, double buffering, action scheduling, firmware integration.
+- Shared interface `DTPK v1`; **the spec is not written yet, GPT should add it to the repository first**. Phase one covers Closure only.
+- Reference figures: character frames 256×208 at top-left (52,96), background #0f1030 baked in; animations stored on the device, the PC sends only the action name; reserve 6MB, decode frame rate still to be tested. Re-check the partition size under Xiaozhi.
+
 ## Status and what is unverified
 - The simulator and speech rules were tested only in the cloud with fake data.
-- The Windows-specific parts of `pc.py` (CPU, RAM, battery, foreground app, GPU) are **not yet tested on the real PC**.
+- `pc.py` reads CPU, RAM, GPU, temperature and battery on the real PC; **foreground app categories are not yet confirmed**.
 - The stand has not been printed. The knob ring's start height (10mm from the back), body diameter and USB direction are estimates.
 - Known issue: the stand pocket is cut for 66mm, but the body that sits in it is estimated at 63mm, so it would wobble and turn with the knob. Tighten it after measuring and add thin foam tape.
 

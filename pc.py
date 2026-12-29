@@ -10,12 +10,14 @@ import bridge
 
 WIN = sys.platform == "win32"
 IDLE_AWAY = 300  # 秒，超过算离开
+HOLD = 30  # 新窗口停留这么久才算换了事情，分屏时点一下别处不算
 
 # 进程名 -> 分类。没认出来的归“其他”，想加自己的在这里补。
 APPS = {
     "游戏": ["arknights.exe", "endfield.exe", "dota2.exe", "isaac-ng.exe", "palworld-win64-shipping.exe", "hearthstone.exe"],
     "写代码": ["code.exe", "cursor.exe", "pycharm64.exe", "idea64.exe", "devenv.exe", "windowsterminal.exe", "codex.exe"],
     "浏览网页": ["chrome.exe", "msedge.exe", "firefox.exe"],
+    "用AI": ["claude.exe", "chatgpt.exe"],
     "聊天": ["qq.exe", "wechat.exe", "weixin.exe", "discord.exe", "telegram.exe"],
     "看视频听歌": ["vlc.exe", "potplayermini64.exe", "bilibili.exe", "cloudmusic.exe", "spotify.exe"],
 }
@@ -36,6 +38,15 @@ def classify(path: str) -> str:
     if "\\steamapps\\common\\" in p or "\\games\\" in p:
         return "游戏"
     return "其他"
+
+
+def settle(current: str, pending: tuple, seen: str, now: float):
+    """返回 (当前分类, 待定项)。pending 是 (分类, 开始时间) 或 None。"""
+    if seen == current:
+        return current, None
+    if not pending or pending[0] != seen:
+        return current, (seen, now)
+    return (seen, None) if now - pending[1] >= HOLD else (current, pending)
 
 
 def _foreground_path() -> str:
@@ -109,6 +120,7 @@ def _gpu() -> dict:
 
 def _sample_loop():
     prev, act_since, work_since, tick = None, time.time(), time.time(), 0
+    pending, first = None, True
     while True:
         now, new = time.time(), {}
         for part in ("cpu", "ram", "battery", "gpu", "disk", "idle", "activity"):
@@ -129,9 +141,13 @@ def _sample_loop():
                 elif part == "idle":
                     new["idle"] = bridge._idle_seconds()
                 elif part == "activity" and WIN:
-                    name = classify(_foreground_path())
-                    if name != _data["activity"]:
-                        act_since = now
+                    seen = classify(_foreground_path())
+                    if first:  # 刚启动时直接采用
+                        name, first = seen, False
+                    else:
+                        name, pending = settle(_data["activity"], pending, seen, now)
+                        if name != _data["activity"]:
+                            act_since = now - HOLD
                     new["activity"] = name
             except Exception as e:
                 print(f"读取 {part} 失败:", e)

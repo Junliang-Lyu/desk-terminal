@@ -26,27 +26,38 @@ canvas{pointer-events:none}
 #dots i.on{width:18px;background:#38e8ff}
 .stat{position:absolute;width:80px;font-size:12px;color:#8f92bd}
 .stat b{display:block;font-size:20px;color:#fff;font-style:italic}
-#list div{position:absolute;left:52px;right:52px;height:40px;line-height:40px;border-radius:20px;font-size:16px;font-weight:700;transition:top .18s,opacity .18s;display:flex;justify-content:space-between;padding:0 20px}
-#list div.sel{background:#2b2fd0;box-shadow:inset 0 0 0 2px #8ff4ff}
-#list div em{font-style:normal;font-size:13px;color:#ffe86a}
-#list div.off{color:#6d70a0}
-#hold{position:absolute;left:0;top:0;z-index:5;pointer-events:none}
-#keys{display:flex;gap:22px}
+#screen.grid{background-color:#14153a;background-image:linear-gradient(rgba(110,90,255,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(110,90,255,.22) 1px,transparent 1px);background-size:30px 30px}
+#scene{position:absolute;inset:0;display:none;pointer-events:none}#screen.grid #scene{display:block}
+#sky{position:absolute;left:-60px;top:112px;width:480px;opacity:.75}
+#seat{position:absolute;left:73px;top:113px;width:214px;opacity:.92}
+.chip{position:absolute;display:flex;align-items:center;justify-content:center;gap:5px;width:88px;height:38px;box-sizing:border-box;border:2px solid #38e8ff;background:linear-gradient(#3a40e6,#2227b0);box-shadow:4px 4px 0 rgba(150,40,230,.7);font-size:13px;font-weight:900;color:#fff;white-space:nowrap;z-index:2;transition:transform .12s}
+.chip i{flex:none;width:11px;height:11px;line-height:11px;background:#8ff4ff;color:#14153a;font-style:normal;font-size:11px;text-align:center}
+.chip.off{background:rgba(14,15,38,.93);border-color:#4a4d80;color:#7b7eae;box-shadow:none}
+.chip.off i{background:none;box-shadow:inset 0 0 0 1px #7b7eae;color:#7b7eae}
+.chip.now{background:#8ff4ff;border-color:#fff;color:#10122a}.chip.now i{background:#10122a;color:#8ff4ff}
+.chip.ok{background:#1b1c36;border-color:#ffe86a;color:#ffe86a}.chip.ok i{background:#ffe86a}
+.chip.bad{background:#2a1030;border-color:#ee3fd0;color:#ff6ad8}.chip.bad i{background:#ee3fd0}
+.chip.sel{transform:scale(1.08);outline:3px solid #fff;outline-offset:1px;z-index:3}
+#go{position:absolute;left:0;right:0;top:306px;bottom:0;background:linear-gradient(#3a40e6,#2227b0);border-top:2px solid #8ff4ff;box-shadow:0 -4px 0 #14153a,0 -7px 0 rgba(150,40,230,.85);text-align:center;font-size:15px;font-weight:900;letter-spacing:3px;line-height:38px;color:#fff;overflow:hidden;z-index:2}
+#go i{position:absolute;left:0;top:0;bottom:0;width:0;background:#ee3fd0}
+#go.hold i{width:100%;transition:width .6s linear}
+#go span{position:relative;display:block}
+#go small{display:block;font-size:10px;line-height:12px;margin-top:-6px;font-weight:400;letter-spacing:1px;color:#c9ccff}
+#go.sel{background:#4650e0;border-top-color:#fff;border-top-width:5px}
+#screen.grid #bubble{bottom:auto;top:262px;white-space:nowrap}
 </style></head><body>
 <div id="dev"><div id="ring"></div><div id="bezel"></div>
-<div id="screen">
+<div id="screen"><div id="scene"><img id="sky" src="../closure/img/bg_2.png" alt=""><img id="seat" src="../closure/img/closure_back_active.png" alt=""></div>
   <svg viewBox="0 0 360 360" id="arcs"></svg>
   <canvas id="cv" width="360" height="360"></canvas>
   <div class="page on" id="p0"><div class="abs big" id="clock"></div><div class="abs dim" id="mini"></div></div>
-  <div class="page" id="p1"><div class="abs cap" style="top:66px">理智</div><div class="abs big" style="top:112px;font-size:84px" id="san">--</div>
-    <div class="abs dim" style="top:200px;font-size:16px" id="sanMax"></div><div class="abs" style="top:236px;font-size:16px" id="eta"></div><div class="abs dim" style="top:272px" id="daily"></div></div>
-  <div class="page" id="p2"><div class="abs cap" style="top:100px">这台电脑</div><div class="abs big" style="top:132px;font-size:30px" id="act"></div><div class="abs dim" style="top:170px" id="actFor"></div>
+  <div class="page" id="p1"><div class="abs cap" style="top:100px">这台电脑</div><div class="abs big" style="top:132px;font-size:30px" id="act"></div><div class="abs dim" style="top:170px" id="actFor"></div>
     <div class="stat" style="left:60px;top:206px">CPU<b id="cpu">--</b></div><div class="stat" style="left:140px;top:206px">内存<b id="ram">--</b></div><div class="stat" style="left:220px;top:206px">显卡<b id="gpu">--</b></div>
     <div class="abs dim" style="top:266px" id="extra"></div></div>
-  <div class="page" id="p3"><div class="abs cap" style="top:76px">日常</div><div class="abs big" style="top:130px;font-size:54px" id="dayNum">--</div><div class="abs" style="top:200px;font-size:16px" id="dayState"></div><div class="abs dim" style="top:252px">点一下进入</div></div>
+  <div class="page" id="p2"><div class="abs cap" style="top:76px">日常</div><div class="abs big" style="top:130px;font-size:54px" id="dayNum">--</div><div class="abs" style="top:200px;font-size:16px" id="dayState"></div><div class="abs dim" style="top:252px" id="dayHint"></div></div>
   <div class="page" id="list"></div>
   <div id="bubble"><span></span></div>
-  <div id="dots"><i></i><i></i><i></i><i></i></div>
+  <div id="dots"><i></i><i></i><i></i></div>
   <svg viewBox="0 0 360 360" id="hold"><circle cx="180" cy="180" r="176" fill="none" stroke="#ee3fd0" stroke-width="8" stroke-dasharray="0 1106" transform="rotate(-90 180 180)"/></svg>
 </div></div>
 <div id="keys"><span>滚轮 / ← → ＝ 拧旋钮</span><span>点一下 ＝ 点屏幕</span><span>按住 ＝ 返回</span></div>
@@ -66,37 +77,36 @@ function arc(r,a0,span,frac,color,w){function pt(a){a=(a-90)*Math.PI/180;return 
  function p(s,c){return s<=0?'':'<path d="M'+pt(a0)+'A'+r+' '+r+' 0 '+(s>180?1:0)+' 1 '+pt(a0+s)+'" fill="none" stroke="'+c+'" stroke-width="'+w+'" stroke-linecap="round"/>'}
  return p(span,'#282a55')+p(span*Math.max(0,Math.min(1,frac||0)),color)}
 function hm(s){var m=Math.ceil(s/60);return m<60?m+' 分钟':(m/60|0)+' 小时 '+(m%60)+' 分'}
+function at(ts){var t=new Date(ts*1000);return (t.getDate()!==new Date().getDate()?'明天 ':'')+('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2)}
 function pct(v){return v==null?'--':v+'%'}
 var NAMES={ok:'完成',fail:'失败',stop:'已停',skip:'跳过'};
-function items(){var m=d.maa,cur=m.tasks.filter(function(t){return t.on&&t.status==='wait'})[0];
- var head=m.running?[{k:'stop',n:'全部停止'},{k:'skip',n:'跳过这一项'}]:[{k:'run',n:'▶ 开始执行'}];
- return head.concat(m.tasks.map(function(t){return {k:'t',t:t.type,n:t.name,off:!t.on,v:!t.on?'不做':t===cur?'执行中':t.status==='wait'?'排队':NAMES[t.status]||'要做'}}))}
-
+var held=null;
 function show(){
  var shown=inList?'list':'p'+page;
- ['p0','p1','p2','p3','list'].forEach(function(id){$(id).classList.toggle('on',id===shown)});
- $('cv').style.display=!inList&&page===0?'block':'none';
+ ['p0','p1','p2','list'].forEach(function(id){$(id).classList.toggle('on',id===shown)});
+ $('cv').style.display=inList||page===0?'block':'none';$('screen').classList.toggle('grid',inList);
+ if(char){char.y=inList?286:300;char.scale.set(inList?.55:.62)}
  $('dots').style.display=inList?'none':'flex';[].forEach.call($('dots').children,function(e,i){e.className=i===page?'on':''});
  var t=new Date();$('clock').textContent=('0'+t.getHours()).slice(-2)+':'+('0'+t.getMinutes()).slice(-2);
  var a='';
  if(!d){$('mini').textContent=offline;$('arcs').innerHTML=arc(166,-135,270,0,'#38e8ff',10);return}
  var ak=d.game.arknights,p=d.pc,m=d.maa,why=d.game.error||'读取中';
- $('mini').textContent=offline||(ak?'理智 '+ak.cur+' / '+ak.max:why);
- if(inList){var L=items();if(sel>=L.length)sel=L.length-1;var box=$('list');
-  while(box.children.length<L.length)box.appendChild(document.createElement('div'));while(box.children.length>L.length)box.removeChild(box.lastChild);
-  L.forEach(function(it,i){var e=box.children[i],o=i-sel;e.className=(o===0?'sel ':'')+(it.off?'off':'');e.style.top=(160+o*48)+'px';e.style.opacity=Math.abs(o)>2?0:1-Math.abs(o)*.3;
-   e.innerHTML='<span>'+it.n+'</span><em>'+(it.v||'')+'</em>'})}
- else if(page===0||page===1){var f=ak?ak.cur/ak.max:0;a=arc(166,-135,270,f,f>=1?'#ee3fd0':'#38e8ff',page?16:8);
-  $('san').textContent=ak?ak.cur:'--';$('sanMax').textContent=ak?'/ '+ak.max:'';
-  var left=ak&&ak.fullAt?ak.fullAt-Date.now()/1000:0;
-  $('eta').textContent=!ak?why:ak.cur>=ak.max?'已经回满':left>0?'回满还要 '+hm(left):'';
-  $('daily').textContent=ak&&ak.daily?'每日任务 '+ak.daily[0]+' / '+ak.daily[1]:''}
- else if(page===2){a=arc(166,-135,270,(p.cpu||0)/100,'#38e8ff',9)+arc(150,-135,270,(p.ram||0)/100,'#8a7bff',9)+arc(134,-135,270,(p.gpu||0)/100,'#ee3fd0',9);
+ $('mini').textContent=offline||(ak?'理智 '+ak.cur+' / '+ak.max+(ak.cur>=ak.max?'　已回满':ak.fullAt>Date.now()/1000?'　'+at(ak.fullAt)+' 满':''):why);
+ if(inList){var T=m.tasks,cur=T.filter(function(t){return t.on&&t.status==='wait'})[0],n=0;
+  // 任务绕角色一圈，顺时针对应旋钮方向；点哪个就加减哪个
+  var DEG=[-118,-80,-42,0,42,80,118],h='';
+  T.forEach(function(t,i){if(t.on)n++;var c=!t.on?' off':t.status==='ok'?' ok':t.status==='fail'?' bad':t===cur?' now':'',a=(DEG[i]||0)*Math.PI/180;
+   h+='<div class="chip'+c+(sel===i?' sel':'')+'" data-i="'+i+'" style="left:'+Math.round(180+130*Math.sin(a)-44)+'px;top:'+Math.round(180-130*Math.cos(a)-19)+'px"><i>'+(!t.on?'':t.status==='fail'?'!':'✓')+'</i>'+t.name+'</div>'});
+  h+='<div id="go" data-i="'+T.length+'" class="'+(sel===T.length?'sel':'')+'"><i></i><span>'+(m.running?'点跳过 · 长按停':!m.online?'MAA 未连接':n?'长按 · 交给我':'先选一项')+'</span></div>';
+  if($('list').innerHTML!==h&&!held)$('list').innerHTML=h}
+ else if(page===0){var f=ak?ak.cur/ak.max:0;a=arc(166,-135,270,f,f>=1?'#ee3fd0':'#38e8ff',8)}
+ else if(page===1){a=arc(166,-135,270,(p.cpu||0)/100,'#38e8ff',9)+arc(150,-135,270,(p.ram||0)/100,'#8a7bff',9)+arc(134,-135,270,(p.gpu||0)/100,'#ee3fd0',9);
   var away=p.idle>300;$('act').textContent=away?'你不在':p.activity;$('actFor').textContent=away?'离开 '+hm(p.idle):p.activityFor>=60?'已经 '+hm(p.activityFor):'刚开始';
   $('cpu').textContent=pct(p.cpu);$('ram').textContent=pct(p.ram);$('gpu').textContent=pct(p.gpu);
   $('extra').textContent=[p.gpuTemp!=null?'显卡 '+p.gpuTemp+'°':'',p.battery!=null?'电量 '+p.battery+'%':''].filter(Boolean).join('　')}
  else{var on=m.tasks.filter(function(t){return t.on}),ok=on.filter(function(t){return t.status==='ok'}).length;
   a=arc(166,-135,270,on.length?ok/on.length:0,'#ffe86a',10);$('dayNum').textContent=ok+'/'+on.length;
+  $('dayHint').textContent=ak&&ak.daily?'游戏内每日 '+ak.daily[0]+' / '+ak.daily[1]:'点一下进入';
   $('dayState').textContent=!m.online?'MAA 未连接':m.running?'执行中…':on.some(function(t){return t.status==='fail'})?'有任务失败':ok&&ok===on.length?'今天清完了':'待执行'}
  $('arcs').innerHTML=a}
 
@@ -108,22 +118,27 @@ function req(method,url,ok){var x=new XMLHttpRequest();x.open(method,url+(url.in
 function poll(){req('GET','/api/knob',function(r){d=r;show();speak(r.say)})}
 function act(url){req('POST',url,function(r){if(r.error)bubble(r.error);poll()})}
 
-function turn(step){if(inList){sel=Math.max(0,Math.min(items().length-1,sel+step))}else{page=(page+step+4)%4;$('bubble').classList.remove('on')}show()}
-function tap(){if(!d)return;
- if(inList){var it=items()[sel];if(it.k==='t'){if(d.maa.running)bubble('做完或停下再改。');else act('/api/toggle?t='+it.t)}else{act('/api/'+it.k);if(it.k==='run')sel=0}}
+function turn(step){if(inList){var n=d.maa.tasks.length+1;sel=sel<0?(step>0?0:n-1):(sel+step+n)%n}else{page=(page+step+3)%3;$('bubble').classList.remove('on')}show()}
+function tap(i){if(!d)return;
+ if(inList){var T=d.maa.tasks;if(i==null)i=sel;if(i<0)return;show();
+  if(i<T.length){if(d.maa.running)bubble('做完或停下再改。');else act('/api/toggle?t='+T[i].type)}
+  else if(d.maa.running)act('/api/skip');else bubble('长按才开始，博士。')}
  else if(page===0){play('Interact');req('POST','/api/knob/poke',speak)}
- else if(page===3){inList=true;sel=d.maa.running?0:1;show()}
- else if(page===1)bubble('拧一下看别的。');
- else bubble(d.pc.cpu==null?'这里读不到数据。':'看着呢。')}
+ else if(page===2){inList=true;sel=-1;show()}
+ else if(page===1)bubble(d.pc.cpu==null?'这里读不到数据。':'看着呢。')}
 function back(){if(inList)inList=false;else page=0;show()}
 
 var wheelAcc=0;addEventListener('wheel',function(e){e.preventDefault();wheelAcc+=e.deltaY;if(Math.abs(wheelAcc)>=40){turn(wheelAcc>0?1:-1);wheelAcc=0}},{passive:false});
-addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key==='ArrowDown')turn(1);else if(e.key==='ArrowLeft'||e.key==='ArrowUp')turn(-1);else if(e.key==='Enter'&&!e.repeat)tap();else if(e.key==='Escape')back()});
+addEventListener('keydown',function(e){if(e.key==='ArrowRight'||e.key==='ArrowDown')turn(1);else if(e.key==='ArrowLeft'||e.key==='ArrowUp')turn(-1);else if(e.key==='Enter'&&!e.repeat)tap(null);else if(e.key==='Escape')back()});
 /* 点按与长按 */
-var held=null,ringC=document.querySelector('#hold circle');
-function cancel(){clearTimeout(held);held=null;ringC.style.transition='none';ringC.setAttribute('stroke-dasharray','0 1106')}
-$('screen').onpointerdown=function(){ringC.style.transition='stroke-dasharray .45s linear .15s';ringC.setAttribute('stroke-dasharray','1106 1106');held=setTimeout(function(){cancel();back()},600)};
-$('screen').onpointerup=function(){if(held){cancel();tap()}};$('screen').onpointerleave=$('screen').onpointercancel=cancel;
+var ringC=document.querySelector('#hold circle');
+function cancel(){clearTimeout(held);held=null;if($('go'))$('go').classList.remove('hold');ringC.style.transition='none';ringC.setAttribute('stroke-dasharray','0 1106')}
+var downItem=null;
+function idx(e){var t=e.target.closest&&e.target.closest('[data-i]');return t?+t.getAttribute('data-i'):null}
+$('screen').onpointerdown=function(e){downItem=inList?idx(e):null;var onGo=inList&&downItem===d.maa.tasks.length;
+ if(onGo){$('go').classList.add('hold')}else{ringC.style.transition='stroke-dasharray .45s linear .15s';ringC.setAttribute('stroke-dasharray','1106 1106')}
+ held=setTimeout(function(){cancel();if(onGo){sel=d.maa.tasks.length;act(d.maa.running?'/api/stop':'/api/run')}else back()},650)};
+$('screen').onpointerup=function(){if(held){cancel();if(!inList)tap(null);else if(downItem!=null){sel=-1;tap(downItem)}}};$('screen').onpointerleave=$('screen').onpointercancel=cancel;
 /* 拖外圈当旋钮，每 30 度一格 */
 var drag=null,rot=0;function ang(e){var r=$('dev').getBoundingClientRect();return Math.atan2(e.clientY-r.top-r.height/2,e.clientX-r.left-r.width/2)*180/Math.PI}
 $('ring').onpointerdown=function(e){drag={a:ang(e),acc:0};$('ring').setPointerCapture(e.pointerId)};
