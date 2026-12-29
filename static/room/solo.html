@@ -1,0 +1,67 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>陪伴主界面</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:sans-serif;color:#fff;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+div,iframe,span{position:fixed;box-sizing:border-box}
+iframe{left:0;top:0;width:100%;height:100%;border:0}
+#art{transition:transform 3s ease}
+#adj{left:0;top:0;width:100%;height:100%;display:none;z-index:8;touch-action:none}
+#bar{left:50%;bottom:16px;transform:translateX(-50%);white-space:nowrap;background:rgba(0,0,0,.7);padding:8px 10px;border-radius:6px;font-size:15px}
+#bar span{position:static;display:inline-block;padding:6px 14px}
+#clock{pointer-events:auto!important;padding:0 20px 14px 0}
+#touch,#shade{left:0;top:0;width:100%;height:100%}
+#shade{background:#000;opacity:0;transition:opacity 1.5s;pointer-events:none}
+.t{text-shadow:0 1px 6px rgba(0,0,0,.9);pointer-events:none}
+#clock{left:24px;top:16px;font-size:20px;letter-spacing:2px}
+#say{left:6%;bottom:13%;max-width:60%;font-size:20px;line-height:32px;opacity:0;transition:opacity .8s}
+#san{left:6%;bottom:6%;font-size:14px;opacity:0;transition:opacity .8s}
+#focus{left:0;right:0;top:14px;text-align:center;font-size:26px;letter-spacing:3px;display:none}
+#enter{right:18px;bottom:18px;padding:8px 14px;border:1px solid rgba(255,255,255,.75);background:rgba(0,0,0,.35);font-size:14px;border-radius:4px}
+#page{display:none;z-index:9;background:#000}
+</style><body>
+<iframe id=art src="https://arknights.halyul.dev/amiya_solo_around_the_world/" allow="autoplay"></iframe>
+<div id=shade></div><div id=touch></div>
+<div id=clock class=t></div><div id=focus class=t></div><div id=say class=t></div><div id=san class=t></div><div id=enter>日常 ›</div>
+<div id=adj><div id=bar><span>拖动画面移动</span><span id=zo>缩小</span><span id=zi>放大</span><span id=ok>完成</span></div></div>
+<iframe id=page></iframe>
+<script>
+function $(i){return document.getElementById(i)}
+var st=null,touched=0,focusEnd=0,wasFull=false,hide,pressT,long=false;
+var LINES={morning:['早上好，博士。今天也一起加油。'],day:['博士，我在。','有什么需要我帮忙的吗？','记得喝口水。'],night:['已经很晚了，博士。','忙完这一点就休息吧。'],full:['博士，理智已经回满了。'],start:['好的，这 25 分钟我陪着您。'],done:['时间到了，辛苦了。起来走一走吧。'],stop:['那就先到这里。']};
+function pick(k){var l=LINES[k];return l[Math.floor(Math.random()*l.length)]}
+function now_(){var h=new Date().getHours();return h>=5&&h<11?'morning':h>=23||h<5?'night':'day'}
+function san(){var g=st&&st.skland&&st.skland.arknights;if(!st)return '电脑端没连上';if(!g)return '理智暂时拿不到';var s='理智 '+g.cur+' / '+g.max;if(g.cur<g.max&&g.fullAt){var d=g.fullAt-Date.now()/1000;s+='　'+Math.floor(d/3600)+'小时'+Math.floor(d%3600/60)+'分后回满'}return s}
+function show(text){$('say').textContent=text;$('san').textContent=san();$('say').style.opacity=1;$('san').style.opacity=1;clearTimeout(hide);hide=setTimeout(function(){$('say').style.opacity=0;$('san').style.opacity=0},7000)}
+function tick(){var d=new Date(),n=Date.now();$('clock').textContent=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+ if(focusEnd){var s=Math.max(0,Math.round((focusEnd-n)/1000));$('focus').textContent=Math.floor(s/60)+':'+('0'+s%60).slice(-2);if(!s){focusEnd=0;$('focus').style.display='none';show(pick('done'))}}
+ var away=st&&st.idle>900&&!focusEnd;$('shade').style.opacity=n-touched<30000?0:away?.75:focusEnd?.35:0}
+setInterval(tick,500);tick();
+function push(){$('art').style.transform='scale(1.12)';setTimeout(function(){$('art').style.transform=''},9000)}
+function poll(){var r=new XMLHttpRequest();r.open('GET','/api/status');r.timeout=8000;
+ r.onload=function(){if(r.status!==200)return;st=JSON.parse(r.responseText);var g=st.skland&&st.skland.arknights,full=!!g&&g.cur>=g.max;if(full&&!wasFull){push();touched=Date.now();show(pick('full'))}wasFull=full};
+ r.onerror=r.ontimeout=function(){st=null};r.send()}
+setInterval(poll,3000);poll();
+var t=$('touch');
+t.addEventListener('pointerdown',function(){long=false;pressT=setTimeout(function(){long=true;touched=0;
+ if(focusEnd){focusEnd=0;$('focus').style.display='none';show(pick('stop'))}else{focusEnd=Date.now()+25*60000;$('focus').style.display='block';show(pick('start'))}tick()},800)});
+t.addEventListener('pointerup',function(){clearTimeout(pressT);if(long)return;touched=Date.now();show(pick(now_()));tick()});
+t.addEventListener('pointercancel',function(){clearTimeout(pressT)});
+t.addEventListener('contextmenu',function(e){e.preventDefault()});
+$('enter').onclick=function(){var p=$('page');if(!p.src)p.src='../closure/index.html'+location.hash;p.style.display='block'};
+addEventListener('message',function(e){if(e.origin===location.origin&&e.data==='home')$('page').style.display='none'});
+/* 取景: 把内嵌页面做得比屏幕大, 再挪到人物身上; z=倍数, x/y=对准页面里的哪一点 */
+var V={z:1.9,x:.52,y:.54};
+try{var saved=JSON.parse(localStorage.getItem('view'));if(saved&&saved.z)V=saved}catch(e){}
+function place(){var a=$('art').style;a.width=V.z*100+'%';a.height=V.z*100+'%';a.left=(.5-V.x*V.z)*100+'%';a.top=(.5-V.y*V.z)*100+'%';a.transformOrigin=V.x*100+'% '+V.y*100+'%'}
+function save(){try{localStorage.setItem('view',JSON.stringify(V))}catch(e){}}
+place();
+$('clock').onclick=function(){$('adj').style.display='block'};
+var drag=null,adj=$('adj');
+adj.addEventListener('pointerdown',function(e){if(e.target===adj)drag={x:e.clientX,y:e.clientY}});
+adj.addEventListener('pointermove',function(e){if(!drag)return;V.x-=(e.clientX-drag.x)/(innerWidth*V.z);V.y-=(e.clientY-drag.y)/(innerHeight*V.z);drag={x:e.clientX,y:e.clientY};place()});
+adj.addEventListener('pointerup',function(){drag=null;save()});
+$('zi').onclick=function(){V.z=Math.min(4,V.z*1.12);place();save()};
+$('zo').onclick=function(){V.z=Math.max(1,V.z/1.12);place();save()};
+$('ok').onclick=function(){adj.style.display='none';save()};
+/* 第一次点画面时进全屏, 藏掉浏览器栏 */
+$('touch').addEventListener('click',function(){var d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f&&!document.fullscreenElement&&!document.webkitFullscreenElement)f.call(d)});
+</script></html>

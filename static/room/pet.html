@@ -1,0 +1,75 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>夜间办公室</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0c1020;font-family:sans-serif;color:#e8eeff;-webkit-user-select:none;user-select:none}
+#stage{position:absolute;left:50%;top:50%;width:960px;height:440px}
+#stage div{position:absolute;box-sizing:border-box}
+#pet{width:192px;height:208px;background:url(../amiya/spritesheet.webp) no-repeat;left:384px;top:118px;z-index:3}
+#desk{left:110px;top:310px;width:740px;height:20px;background:#6b4c3f;border-radius:6px;z-index:4}
+#body{left:130px;top:330px;width:700px;height:110px;background:#4a342d;z-index:4}
+#clock{left:74px;top:44px;font-size:54px;font-weight:bold;text-shadow:0 2px 8px #000}
+#bubble{left:560px;top:120px;background:#fff;color:#1a1d2e;border-radius:22px;padding:10px 18px;font-size:19px;font-weight:bold;display:none;z-index:6;white-space:nowrap}
+#info{left:250px;top:350px;width:460px;text-align:center;font-size:18px;line-height:30px;z-index:5;display:none}
+#enter{display:inline-block;margin-top:4px;padding:6px 26px;background:#2b36c9;border:2px solid #8ef0ff;font-weight:bold}
+#dim{left:0;top:0;right:0;bottom:0;width:100%;height:100%;background:#000;opacity:0;transition:opacity 2s;pointer-events:none;z-index:8}
+iframe{position:fixed;left:0;top:0;width:100%;height:100%;border:0;display:none;z-index:20}
+</style><body>
+<div id=stage>
+ <div style="left:0;top:0;width:960px;height:440px;background:radial-gradient(ellipse at 74% 58%,#4a3a48 0,#1b2140 38%)"></div>
+ <div style="left:56px;top:30px;width:330px;height:215px;background:linear-gradient(#0a1030,#233066);border:10px solid #3b4472;border-radius:10px"></div>
+ <div style="left:218px;top:40px;width:6px;height:195px;background:#3b4472"></div>
+ <div id=clock></div>
+ <div style="left:748px;top:90px;width:160px;height:7px;background:#39406a;box-shadow:0 66px #39406a"></div>
+ <div style="left:762px;top:52px;width:12px;height:38px;background:#5a6bb0;box-shadow:16px 4px #7a5c8e,32px -3px #4f8f9c,48px 2px #b08a62,80px 0 #5a6bb0,20px 66px #b08a62,36px 68px #4f8f9c,96px 64px #7a5c8e"></div>
+ <div style="left:410px;top:200px;width:140px;height:140px;background:#262d52;border-radius:34px"></div>
+ <div id=pet></div>
+ <div id=desk></div><div id=body></div>
+ <div style="left:196px;top:222px;width:136px;height:80px;background:#0e2b45;border:7px solid #2b3050;border-radius:8px;z-index:4;box-shadow:0 0 22px #55e6ff55"></div>
+ <div style="left:254px;top:302px;width:20px;height:8px;background:#2b3050;z-index:5"></div>
+ <div style="left:668px;top:214px;width:52px;height:30px;background:#e8a95a;border-radius:26px 26px 4px 4px;z-index:4;box-shadow:0 18px 40px #ffb45e99"></div>
+ <div style="left:692px;top:244px;width:6px;height:66px;background:#2b3050;z-index:4"></div>
+ <div style="left:610px;top:284px;width:26px;height:26px;background:#d8dcec;border-radius:5px;z-index:4"></div>
+ <div id=bubble></div><div id=info><span id=line></span><br><span id=enter>打开可露希尔页 ›</span></div>
+ <div id=dim></div>
+</div>
+<iframe id=frame></iframe>
+<script>
+function $(i){return document.getElementById(i)}
+var stage=$('stage'),pet=$('pet'),k=1;
+function fit(){k=Math.min(innerWidth/960,innerHeight/440);stage.style.transform='translate(-50%,-50%) scale('+k+')'}onresize=fit;fit();
+/* 序列帧原样播放: [行, 帧数, 每帧毫秒] */
+var A={idle:[0,6,420],right:[1,8,110],left:[2,8,110],wave:[3,4,200],jump:[4,5,180],sad:[5,8,200],wait:[6,6,260],busy:[7,6,160]};
+var act='idle',f=0,until=0,last=0,x=384,walk=null;
+function play(n,ms){act=n;f=0;last=0;until=ms?Date.now()+ms:0}
+var st=null,wasFull=false,wasFail=false,touched=0,next=Date.now()+20000,sayT;
+function say(t){var b=$('bubble');b.textContent=t;b.style.display='block';clearTimeout(sayT);sayT=setTimeout(function(){b.style.display='none'},5000)}
+function running(){return st&&st.maa&&st.maa.running}
+function base(){return running()?'busy':'idle'}
+function loop(t){
+ var a=A[act];if(t-last>a[2]){last=t;f=(f+1)%a[1];pet.style.backgroundPosition=(-192*f)+'px '+(-208*a[0])+'px'}
+ var now=Date.now();
+ if(walk!==null){var d=walk-x;if(Math.abs(d)<3){x=walk;walk=null;if(x!==384){setTimeout(function(){walk=384;play(384<x?'left':'right')},5000);play('idle')}else play(base())}else{x+=d>0?2:-2}pet.style.left=x+'px'}
+ else if(until&&now>until)play(base());
+ else if(!until&&(act==='idle'||act==='busy')&&act!==base())play(base());
+ if(now>next&&walk===null&&act==='idle'&&x===384){next=now+20000+Math.random()*25000;if(Math.random()<.6)play('wait',3000);else{walk=Math.random()<.5?90:690;play(walk>x?'right':'left')}}
+ requestAnimationFrame(loop)}
+play('idle');requestAnimationFrame(loop);
+function tick(){var d=new Date();$('clock').textContent=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+ var h=d.getHours(),away=st&&st.idle>900;$('dim').style.opacity=Date.now()-touched<30000?0:away?.75:(h>=23||h<7)?.35:0}
+setInterval(tick,1000);tick();
+function eta(g){if(g.cur>=g.max)return '已回满';if(!g.fullAt)return '';var s=g.fullAt-Date.now()/1000;return '回满还要 '+Math.floor(s/3600)+'小时'+Math.floor(s%3600/60)+'分'}
+function info(){var g=st&&st.skland&&st.skland.arknights;$('line').textContent=!st?'电脑端没连上':g?'理智 '+g.cur+' / '+g.max+'　'+eta(g):'森空岛数据暂时拿不到'}
+function poll(){var r=new XMLHttpRequest();r.open('GET','/api/status');r.timeout=8000;
+ r.onload=function(){if(r.status!==200)return;st=JSON.parse(r.responseText);
+  var g=st.skland&&st.skland.arknights,full=!!g&&g.cur>=g.max;if(full&&!wasFull){walk=null;x=384;pet.style.left='384px';play('wave',5000);say('博士，理智回满了。')}wasFull=full;
+  var fail=(st.maa&&st.maa.tasks||[]).some(function(t){return t.status==='fail'});if(fail&&!wasFail){play('sad',4000);say('日常里有一项没做成。')}wasFail=fail;info();tick()};
+ r.onerror=r.ontimeout=function(){st=null;info()};r.send()}
+setInterval(poll,3000);poll();
+var hide;
+stage.addEventListener('click',function(e){
+ touched=Date.now();tick();
+ if(e.target.id==='enter'){var fr=$('frame');if(!fr.src)fr.src='../closure/index.html'+location.hash;fr.style.display='block';return}
+ walk=null;x=384;pet.style.left='384px';play(Math.random()<.5?'wave':'jump',2500);
+ say(running()?'正在做日常，稍等。':['博士，欢迎回来。','工作还顺利吗？','要休息一下吗？'][Math.floor(Math.random()*3)]);
+ info();$('info').style.display='block';clearTimeout(hide);hide=setTimeout(function(){$('info').style.display='none'},10000)});
+addEventListener('message',function(e){if(e.origin===location.origin&&e.data==='home')$('frame').style.display='none'});
+</script></html>

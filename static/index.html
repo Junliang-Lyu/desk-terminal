@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="mobile-web-app-capable" content="yes">
+<title>终端</title>
+<style>
+/* 不用 flex gap / clamp，兼容旧手机浏览器 */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+html,body{height:100%;overflow:hidden;background:#141517;color:#e8e8e6;font-family:"HarmonyOS Sans SC","Noto Sans SC",sans-serif;font-size:3.6vh}
+#app{display:flex;height:100%}
+#bar{width:1.4vw;margin:3vh 0 3vh 1.6vw;flex:none;background:#ffd800;transition:background .3s}
+#stage{width:36vw;flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid #2b2d31;position:relative}
+#pet{max-width:90%;max-height:72vh;display:none}
+#ph{width:44vh;height:44vh;border:2px dashed #45484f;display:flex;align-items:center;justify-content:center;text-align:center;color:#8b8e94;line-height:1.8;white-space:pre-line}
+#label{margin-top:3vh;letter-spacing:.3em;color:#ffd800;font-weight:700}
+#main{flex:1;min-width:0;display:flex;flex-direction:column;padding:4vh 7vw 4vh 3vw}
+#games{flex:1;display:flex;min-height:0}
+.game{flex:1;min-width:0}
+.game+.game{margin-left:3vw}
+.game h2{font-size:4.4vh;margin-bottom:3vh;border-bottom:2px solid #2b2d31;padding-bottom:1.5vh;display:flex;justify-content:space-between}
+.game h2 small{font-size:2.8vh;color:#8b8e94;font-weight:400}
+.row{margin-bottom:3vh}
+.meta{display:flex;justify-content:space-between;margin-bottom:1vh;white-space:nowrap}
+.meta span+span{color:#b9bbc0;font-variant-numeric:tabular-nums}
+.meta em{font-style:normal;color:#6f727a;font-size:2.8vh;margin-right:.6em}
+.track{height:1.4vh;background:#2b2d31}
+.fill{height:100%;background:#ffd800}
+#run{height:17vh;flex:none;position:relative;overflow:hidden;background:#222327;border:2px solid #ffd800;color:#ffd800;font-family:inherit;font-size:5vh;font-weight:700;letter-spacing:.2em;touch-action:none}
+#hold{position:absolute;left:0;top:0;bottom:0;width:0;background:#ffd800;opacity:.3}
+#run.hold #hold{width:100%;transition:width .8s linear}
+#run:disabled{border-color:#45484f;color:#6f727a}
+#tools{position:fixed;right:1vw;top:.5vh;background:none;border:0;color:#45484f;font-size:3vh;padding:1vh}
+#tests{position:fixed;left:2.2vw;right:0;bottom:0;background:#222327;padding:2vh 1vw;display:none;justify-content:center;flex-wrap:wrap}
+#tests.open{display:flex}
+#tests button{background:#141517;color:#e8e8e6;border:1px solid #45484f;padding:2vh 2vw;margin:.6vh;font-size:3.4vh}
+body[data-s=working] #bar{background:#3fb6ff;animation:breathe 1.6s infinite}
+body[data-s=victory] #bar{background:#4cd97b}
+body[data-s=defeat] #bar{background:#ff4d4f;animation:breathe .8s infinite}
+body[data-s=alert] #bar{background:#ff9f1a;animation:breathe 1.2s infinite}
+body[data-s=offline] #bar{background:#55585e}
+@keyframes breathe{50%{opacity:.35}}
+@media (orientation:portrait){body::after{content:"请横屏";position:fixed;top:0;right:0;bottom:0;left:0;background:#141517;display:flex;align-items:center;justify-content:center}}
+</style>
+</head>
+<body data-s="offline">
+<div id="app">
+  <div id="bar"></div>
+  <section id="stage">
+    <img id="pet" alt="">
+    <div id="ph"></div>
+    <div id="label">连接中</div>
+  </section>
+  <section id="main">
+    <div id="games"></div>
+    <button id="run" disabled><span id="hold"></span><span id="runText">长按执行日常</span></button>
+  </section>
+</div>
+<button id="tools">测试</button>
+<div id="tests"></div>
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var NAMES = {idle:"待机", working:"作业中", victory:"全部完成", defeat:"需要接管", alert:"理智将满", poked:"在呢"};
+  var key = location.hash.slice(1), ws, current = "";
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  // 依次尝试 <状态>.gif/webp/png，再退回 idle，最后显示占位框
+  function showPet(name) {
+    var list = [];
+    [name, "idle"].forEach(function (n) {
+      ["gif", "webp", "png"].forEach(function (x) { list.push("/static/pet/" + n + "." + x); });
+    });
+    var img = $("pet"), i = 0;
+    img.onload = function () { img.style.display = "block"; $("ph").style.display = "none"; };
+    img.onerror = function () {
+      if (++i < list.length) { img.src = list[i]; return; }
+      img.style.display = "none";
+      $("ph").style.display = "flex";
+      $("ph").textContent = "放入动图\nstatic/pet/" + name + ".gif";
+    };
+    img.src = list[0];
+  }
+
+  function render(s) {
+    document.body.setAttribute("data-s", s.pet);
+    $("label").textContent = NAMES[s.pet];
+    if (s.pet !== current) { current = s.pet; showPet(s.pet); }
+    var box = $("games");
+    box.textContent = "";
+    s.games.forEach(function (g) {
+      var col = el("div", "game"), h = el("h2", "", g.name);
+      if (g.mock) h.appendChild(el("small", "", "模拟数据"));
+      col.appendChild(h);
+      g.items.forEach(function (it) {
+        var row = el("div", "row"), meta = el("div", "meta"), val = el("span");
+        meta.appendChild(el("span", "", it.label));
+        if (it.note) val.appendChild(el("em", "", it.note));
+        val.appendChild(document.createTextNode(it.cur + " / " + it.max));
+        meta.appendChild(val);
+        var track = el("div", "track"), fill = el("div", "fill");
+        fill.style.width = Math.min(100, it.cur / it.max * 100) + "%";
+        track.appendChild(fill);
+        row.appendChild(meta);
+        row.appendChild(track);
+        col.appendChild(row);
+      });
+      box.appendChild(col);
+    });
+    $("run").disabled = s.running;
+    $("runText").textContent = s.running ? "执行中…" : "长按执行日常（模拟）";
+  }
+
+  function offline(text) {
+    document.body.setAttribute("data-s", "offline");
+    $("label").textContent = text;
+    $("run").disabled = true;
+    cancel();
+  }
+
+  function connect() {
+    ws = new WebSocket("ws://" + location.host + "/ws?key=" + encodeURIComponent(key));
+    ws.onmessage = function (e) { render(JSON.parse(e.data)); };
+    ws.onclose = function (e) {
+      if (e.code === 4001) { offline("口令错误"); return; }
+      offline("连接断开");
+      setTimeout(connect, 2000);
+    };
+  }
+
+  function send(o) { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); }
+
+  function fullscreen() {
+    var d = document.documentElement;
+    var f = d.requestFullscreen || d.webkitRequestFullscreen;
+    if (f && !document.fullscreenElement && !document.webkitFullscreenElement) f.call(d);
+  }
+
+  var timer = null;
+  function cancel() { clearTimeout(timer); $("run").classList.remove("hold"); }
+  $("run").addEventListener("touchstart", start);
+  $("run").addEventListener("mousedown", start);
+  ["touchend", "touchcancel", "mouseup", "mouseleave"].forEach(function (n) { $("run").addEventListener(n, cancel); });
+  function start() {
+    if ($("run").disabled) return;
+    cancel();
+    $("run").classList.add("hold");
+    timer = setTimeout(function () {
+      cancel();
+      if (navigator.vibrate) navigator.vibrate(40);
+      send({type: "run"});
+    }, 800);
+  }
+  $("run").addEventListener("contextmenu", function (e) { e.preventDefault(); });
+
+  Object.keys(NAMES).forEach(function (n) {
+    var b = el("button", "", NAMES[n]);
+    b.onclick = function () { send({type: "test", state: n}); };
+    $("tests").appendChild(b);
+  });
+  $("tools").onclick = function () { $("tests").classList.toggle("open"); };
+  $("stage").onclick = function () { send({type: "poke"}); };
+  document.addEventListener("click", fullscreen);
+  connect();
+})();
+</script>
+</body>
+</html>

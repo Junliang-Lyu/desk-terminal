@@ -1,0 +1,18 @@
+partdown 3
+assembly "Knob screen terminal" {
+  use stand = part("stand.part")
+  use knob = part("knob.part")
+  use plate = part("plate.part")
+  use bar_a = part("bars.part")
+  use bar_b = part("bars.part", shift: 6 mm)
+  use bar_c = part("bars.part", shift: 12 mm)
+  use strip = part("strip.part")
+  use antenna = part("antenna.part")
+  joint seated = fixed(stand.seat, knob.back, same_way: true)
+  joint plate_glued = fixed(stand.plate_seat, plate.back, same_way: true)
+  joint a_glued = fixed(stand.bar_seat, bar_a.back, same_way: true)
+  joint b_glued = fixed(stand.bar_seat, bar_b.back, same_way: true)
+  joint c_glued = fixed(stand.bar_seat, bar_c.back, same_way: true)
+  joint strip_glued = fixed(stand.strip_seat, strip.back, same_way: true)
+  joint antenna_glued = fixed(stand.ant_seat, antenna.back, same_way: true)
+}

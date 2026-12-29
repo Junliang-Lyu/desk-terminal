@@ -1,0 +1,71 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>方糕的积木台</title>
+<style>html,body{margin:0;height:100%;overflow:hidden;background:#171a2b}canvas{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);touch-action:manipulation}
+iframe{position:fixed;left:0;top:0;width:100%;height:100%;border:0;display:none}</style><body><canvas id=c></canvas><iframe id=frame></iframe>
+<script>
+var c=document.getElementById('c'),g=c.getContext('2d'),W=960,H=440,k=1;
+function fit(){k=Math.min(innerWidth/W,innerHeight/H);var r=Math.min(2,window.devicePixelRatio||1);c.style.width=W*k+'px';c.style.height=H*k+'px';c.width=W*k*r;c.height=H*k*r;g.setTransform(k*r,0,0,k*r,0,0)}
+onresize=fit;fit();
+function box(x,y,w,h,col,r){g.fillStyle=col;g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.fill()}
+function text(s,x,y,size,col,al){g.fillStyle=col;g.font='bold '+size+'px sans-serif';g.textAlign=al||'left';g.fillText(s,x,y)}
+var st=null,touched=0,bubble='',bubbleEnd=0,wasFull=false,wasFail=false;
+var me={x:420,y:390,tx:420,ty:390,mood:'idle',end:0},next=Date.now()+6000;
+function say(s,ms){bubble=s;bubbleEnd=Date.now()+(ms||4000)}
+function mood(m,ms){me.mood=m;me.end=Date.now()+ms}
+function ak(){return st&&st.skland&&st.skland.arknights}
+/* 理智方块: 每块 5 点, 每列 5 块 */
+function pile(){var a=ak();if(!a)return{n:0,all:0};return{n:Math.floor(a.cur/5),all:Math.ceil(a.max/5)}}
+function cell(i){return{x:60+Math.floor(i/5)*40,y:390-(i%5+1)*36}}
+function pileTop(){var n=pile().n;if(!n)return{x:80,y:390};var col=Math.floor((n-1)/5),h=(n-1)%5+1;return{x:80+col*40,y:390-h*36}}
+function tasks(){return((st&&st.maa&&st.maa.tasks)||[]).filter(function(t){return t.on})}
+function step(i,n){var w=Math.min(78,450/Math.max(n,1));return{x:470+i*w,w:w-6,y:390-(i+1)*Math.min(34,210/Math.max(n,1))}}
+function running(){return st&&st.maa&&st.maa.running}
+function currentStep(){var l=tasks();for(var i=0;i<l.length;i++)if(l[i].status==='wait')return i;return -1}
+function go(x,y){me.tx=x;me.ty=y}
+function brain(now){
+ if(now<me.end)return;me.mood='idle';
+ var l=tasks(),i=currentStep(),fail=-1;l.forEach(function(t,j){if(t.status==='fail')fail=j});
+ if(running()&&i>=0){var s=step(i,l.length);go(s.x+s.w/2,s.y);me.mood='busy';return}
+ var a=ak();if(a&&a.cur>=a.max){var p=pileTop();go(p.x,p.y);me.mood='wave';return}
+ if(now>next){next=now+7000+Math.random()*9000;var r=Math.random();
+  if(r<.3&&pile().n){var q=pileTop();go(q.x,q.y)}else go(360+Math.random()*90,390)}}
+/* 原创小家伙: 薄荷色方糕, 头顶一片叶子 */
+function draw(now){
+ var dx=me.tx-me.x,dy=me.ty-me.y,d=Math.sqrt(dx*dx+dy*dy),moving=d>3;
+ if(moving){me.x+=dx/d*Math.min(3,d);me.y+=dy/d*Math.min(3,d)}
+ var t=now/1000,hop=moving?Math.abs(Math.sin(t*9))*14:me.mood==='jump'?Math.abs(Math.sin(t*8))*42:me.mood==='busy'?Math.abs(Math.sin(t*12))*6:0;
+ var sq=me.mood==='sad'?.7:1+Math.sin(t*2.4)*.03,w=54/Math.sqrt(sq),h=46*sq,x=me.x,y=me.y-hop;
+ box(x-20,me.y-4,40,8,'rgba(0,0,0,.3)',4);
+ box(x-w/2,y-h,w,h,'#8fe3c2',18);
+ var a=me.mood==='wave'?Math.sin(t*12)*.8:Math.sin(t*2)*.15;
+ g.save();g.translate(x,y-h);g.rotate(a);box(-2,-14,4,14,'#4f9d7f',2);box(0,-20,18,10,'#c6f06a',5);g.restore();
+ var blink=now%3600<130||me.mood==='sad';
+ [-11,11].forEach(function(o){box(x+o-3,y-h*.62,6,blink?2:9,'#1d2a33',1)});
+ box(x-4,y-h*.3,8,me.mood==='jump'?7:3,'#1d2a33',2);
+ if(bubble&&now<bubbleEnd){g.font='bold 18px sans-serif';var bw=g.measureText(bubble).width+28,bx=Math.max(8,Math.min(W-bw-8,x-bw/2));box(bx,y-h-66,bw,36,'#fff',18);text(bubble,bx+14,y-h-42,18,'#1a1d2e')}}
+function frame(){
+ var now=Date.now(),d=new Date(),h=d.getHours();
+ g.fillStyle='#171a2b';g.fillRect(0,0,W,H);g.fillStyle='#232842';g.fillRect(0,390,W,50);
+ text(('0'+h).slice(-2)+':'+('0'+d.getMinutes()).slice(-2),W/2,76,58,'#e8eeff','center');
+ var p=pile(),a=ak();
+ for(var i=0;i<p.all;i++){var q=cell(i);box(q.x+2,q.y+2,36,32,i<p.n?'#55d6ff':'#262b47',6)}
+ text(a?'理智 '+a.cur+' / '+a.max:st?'理智数据暂时拿不到':'电脑端没连上',62,420,18,'#aab4dd');
+ var l=tasks();l.forEach(function(t,i){var s=step(i,l.length),col=t.status==='ok'?'#ffd36b':t.status==='fail'?'#ff6b7d':t.status==='wait'&&running()?'#5b63d9':'#333a63';
+  box(s.x,s.y,s.w,390-s.y,col,6);text(t.name.slice(0,2),s.x+s.w/2,412,15,'#aab4dd','center')});
+ brain(now);draw(now);
+ box(808,20,132,40,'#2b36c9',8);text('可露希尔页 ›',874,46,17,'#fff','center');
+ var away=st&&st.idle>900,dim=now-touched<30000?0:away?.75:(h>=23||h<7)?.3:0;
+ if(dim){g.fillStyle='rgba(0,0,0,'+dim+')';g.fillRect(0,0,W,H)}
+ requestAnimationFrame(frame)}
+function poll(){var r=new XMLHttpRequest();r.open('GET','/api/status');r.timeout=8000;
+ r.onload=function(){if(r.status!==200)return;st=JSON.parse(r.responseText);
+  var a=ak(),full=!!a&&a.cur>=a.max;if(full&&!wasFull){me.end=0;say('理智满啦！',6000)}wasFull=full;
+  var fail=tasks().some(function(t){return t.status==='fail'});if(fail&&!wasFail){mood('sad',5000);say('有一项没做成…')}wasFail=fail};
+ r.onerror=r.ontimeout=function(){st=null};r.send()}
+setInterval(poll,3000);poll();requestAnimationFrame(frame);
+var fr=document.getElementById('frame');
+c.addEventListener('click',function(e){var r=c.getBoundingClientRect(),x=(e.clientX-r.left)/k,y=(e.clientY-r.top)/k;touched=Date.now();
+ if(x>808&&y<70){if(!fr.src)fr.src='../closure/index.html'+location.hash;fr.style.display='block';return}
+ if(Math.abs(x-me.x)<50&&Math.abs(y-me.y+25)<60){mood('jump',1600);say(['嘿！','在呢。','别戳啦。'][Math.floor(Math.random()*3)],2000)}
+ else{me.end=Date.now()+4000;me.mood='idle';go(Math.max(30,Math.min(930,x)),390)}});
+addEventListener('message',function(e){if(e.origin===location.origin&&e.data==='home')fr.style.display='none'});
+</script></html>

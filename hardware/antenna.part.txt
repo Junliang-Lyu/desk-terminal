@@ -1,0 +1,17 @@
+partdown 3
+part "Antenna" {
+  material "PLA"
+  color "#3f444c"
+  made by print
+  sketch peg_plan on xy { c = circle(d: 6 mm) }
+  peg = extrude(peg_plan, 8 mm)
+  sketch collar_plan on xy(8 mm) { c = circle(d: 9 mm) }
+  collar = extrude(collar_plan, 3 mm)
+  sketch rod_plan on xy(11 mm) { c = circle(d: 5 mm) }
+  rod = extrude(rod_plan, 12 mm)
+  sketch cap_plan on xy(23 mm) { c = circle(d: 7 mm) }
+  cap = extrude(cap_plan, 4 mm)
+  color cap.sides "#e07b39"
+  color cap.end "#e07b39"
+  frame back = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

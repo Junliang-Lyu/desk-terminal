@@ -1,0 +1,9 @@
+partdown 3
+part "Top strip" {
+  material "PLA"
+  color "#e07b39"
+  made by print
+  sketch plan on xy { r = rect(32 mm, 7 mm, corner: 1 mm) }
+  strip = extrude(plan, 2.5 mm)
+  frame back = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

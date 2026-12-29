@@ -1,0 +1,12 @@
+partdown 3
+part "Name plate" {
+  material "PLA"
+  color "#e8e6e0"
+  made by print
+  sketch plan on xy { p = rect(18 mm, 13 mm) }
+  plate = extrude(plan, 1.8 mm)
+  sketch words_plan on plate.end { t = text("PRTS", height: 5 mm, font: bold, at: [0, -2.5 mm], align: center) }
+  words = cut(words_plan, depth: 0.6 mm)
+  color words.floor "#2b2f36"
+  frame back = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

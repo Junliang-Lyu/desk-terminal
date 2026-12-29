@@ -1,0 +1,21 @@
+# 密钥和本机状态
+.key
+skland_token.json
+tasks.json
+.venv/
+__pycache__/
+# 游戏素材和大文件，不上传
+petpack/
+voices/
+static/amiya/
+static/closure/img/
+static/closure/amiya/
+static/closure/closure.*
+static/closure/ac_s_closur_spine.png
+static/room/index.html
+*.png
+*.jpg
+*.webp
+*.gif
+*.mp4
+*.zip

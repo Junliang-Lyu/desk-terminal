@@ -1,0 +1,102 @@
+partdown 3
+part "Terminal body" {
+  material "PLA"
+  color "#565c64"
+  made by print
+  or made by print(process: "SLS"), material "PA12"
+
+  param dev_d = 66 mm in 60..70 mm "Device diameter"
+  param gap = 0.3 mm in 0.1..1 mm "Fit clearance"
+  param tilt = 20 deg in 10..30 deg "Lean back"
+  param width = 76 mm in 76..90 mm "Base width"
+
+  // rough: the knob ring is taken to start 10 mm from the back; measure the real device
+  let cup_front = 8 mm
+  let cy = 8 mm
+  let cz = 52 mm
+  let ny = -cos(tilt)
+  let nz = sin(tilt)
+
+  // Side outline of the base, low at the front so fingers reach the knob
+  sketch side on yz { outline = polygon([[-30 mm, 0], [34 mm, 0], [34 mm, 22 mm], [-10 mm, 22 mm], [-30 mm, 8 mm]]) }
+  base = extrude(side, width, both: true)
+  // Soften the two side outlines
+  soft_left = chamfer(edges(base.left), 1.5 mm)
+  soft_right = chamfer(edges(base.right), 1.5 mm)
+
+  // Cut the two front corners of the deck
+  sketch corner_plan on xy {
+    l = polygon([[-width / 2 - 1 mm, -31 mm], [-width / 2 + 12 mm, -31 mm], [-width / 2 - 1 mm, -18 mm]])
+    r = polygon([[width / 2 + 1 mm, -31 mm], [width / 2 - 12 mm, -31 mm], [width / 2 + 1 mm, -18 mm]])
+  }
+  corners = cut(corner_plan)
+
+  // Station name engraved on the front lip
+  sketch name_plan on base.front { words = text("RHODES ISLAND", height: 4 mm, font: bold, at: [0, 2 mm], align: center) }
+  name_cut = cut(name_plan, depth: 0.8 mm)
+  color name_cut.floor "#e07b39"
+
+  // Recesses on the sloped deck for the glued-in name plate and orange bars
+  frame slope = place(origin: [0, -20 mm, 15 mm], z: [0, -14, 20], x: [1, 0, 0])
+  sketch plate_pocket on slope { p = rect(18.3 mm, 13.3 mm, center: [-21 mm, 0]) }
+  plate_recess = cut(plate_pocket, depth: 1.2 mm)
+  sketch bar_pocket on slope {
+    a = polygon([[11 mm, -6 mm], [14 mm, -6 mm], [19 mm, 6 mm], [16 mm, 6 mm]])
+    b = polygon([[17 mm, -6 mm], [20 mm, -6 mm], [25 mm, 6 mm], [22 mm, 6 mm]])
+    c = polygon([[23 mm, -6 mm], [26 mm, -6 mm], [31 mm, 6 mm], [28 mm, 6 mm]])
+  }
+  bar_recess = cut(bar_pocket, depth: 1.2 mm)
+  frame plate_seat = place(origin: [-21 mm, -20 mm + 1.2 mm * 0.5735, 15 mm - 1.2 mm * 0.8192], z: [0, -14, 20], x: [1, 0, 0])
+  frame bar_seat = place(origin: [0, -20 mm + 1.2 mm * 0.5735, 15 mm - 1.2 mm * 0.8192], z: [0, -14, 20], x: [1, 0, 0])
+
+  // Round housing that wraps the fixed back of the device
+  frame back_face = place(origin: [0, cy + 4 mm * cos(tilt), cz - 4 mm * sin(tilt)], z: [0, ny, nz], x: [1, 0, 0])
+  sketch cup_plan on back_face { shell_outline = polygon([[-23 mm, 41 mm], [23 mm, 41 mm], [41 mm, 23 mm], [41 mm, -23 mm], [23 mm, -41 mm], [-23 mm, -41 mm], [-41 mm, -23 mm], [-41 mm, 23 mm]]) }
+  cup = extrude(cup_plan, cup_front + 4 mm)
+  rim = chamfer(edges(cup.end), 1.2 mm)
+
+  // Hex screw heads at the four corners (decoration)
+  frame face = place(origin: [0, cy - cup_front * cos(tilt), cz + cup_front * sin(tilt)], z: [0, ny, nz], x: [1, 0, 0])
+  sketch screw_plan on face { s = repeat(ngon(6, across: 4.5 mm), at: [[-29 mm, -29 mm], [29 mm, -29 mm], [-29 mm, 29 mm], [29 mm, 29 mm]]) }
+  screws = cut(screw_plan, depth: 1.2 mm)
+
+  // Vent slats on both sides
+  sketch vent_right on cup.side(edge[2]) { v = repeat(slot(from: [9.4 mm, 51.5 mm], to: [2.8 mm, 53.9 mm], width: 3 mm), at: [[-2.7 mm, -7.5 mm], [0, 0], [2.7 mm, 7.5 mm]]) }
+  vents_right = cut(vent_right, depth: 2 mm)
+  sketch vent_left on cup.side(edge[6]) { v = repeat(slot(from: [-9.4 mm, 51.5 mm], to: [-2.8 mm, 53.9 mm], width: 3 mm), at: [[2.7 mm, -7.5 mm], [0, 0], [-2.7 mm, 7.5 mm]]) }
+  vents_left = cut(vent_left, depth: 2 mm)
+
+  // Seat for the orange strip on top
+  let top_y = cy - 2 mm * cos(tilt) + 41 mm * sin(tilt)
+  let top_z = cz + 2 mm * sin(tilt) + 41 mm * cos(tilt)
+  frame top_face = place(origin: [0, top_y, top_z], z: [0, nz, -ny], x: [1, 0, 0])
+  sketch strip_plan on top_face { r = rect(32.3 mm, 7.3 mm) }
+  strip_recess = cut(strip_plan, depth: 1.5 mm)
+  frame strip_seat = place(origin: [0, top_y - 1.5 mm * nz, top_z + 1.5 mm * ny], z: [0, nz, -ny], x: [1, 0, 0])
+
+  // Antenna socket on the upper left corner
+  let k = sqrt(0.5)
+  let ant = [-32 mm, cy - 2 mm * cos(tilt) + 32 mm * sin(tilt), cz + 2 mm * sin(tilt) + 32 mm * cos(tilt)]
+  frame ant_face = place(origin: ant, z: [-k, k * nz, -k * ny], x: [0, -ny, -nz])
+  socket = hole(ant_face, at: [0, 0], d: 6.2 mm, depth: 8 mm)
+  frame ant_seat = place(origin: [-32 mm + 8 mm * k, cy - 2 mm * cos(tilt) + 32 mm * sin(tilt) - 8 mm * k * nz, cz + 2 mm * sin(tilt) + 32 mm * cos(tilt) + 8 mm * k * ny], z: [-k, k * nz, -k * ny], x: [0, -ny, -nz])
+
+  frame seat = place(origin: [0, cy, cz], z: [0, ny, nz], x: [1, 0, 0])
+  // Pocket the device drops into
+  frame mouth = place(origin: [0, cy - 12 mm * cos(tilt), cz + 12 mm * sin(tilt)], z: [0, ny, nz], x: [1, 0, 0])
+  sketch pocket_plan on mouth { disc = circle(d: dev_d + 2 * gap) }
+  pocket = cut(pocket_plan, depth: 12 mm)
+  // Window in the back floor for ports or buttons on the back
+  sketch window_plan on seat { disc = circle(d: 30 mm) }
+  window = cut(window_plan, depth: 6 mm)
+  // why: a slot open to the front, so the device slides in with its cable already plugged
+  sketch slot_plan on mouth { gate = rect(18 mm, 26 mm, center: [0, -33 mm]) }
+  plug_slot = cut(slot_plan, depth: 12 mm)
+
+  // rough: the USB socket is taken to face down (the screen can be rotated in software)
+  sketch well_plan on yz { well = polygon([[-18 mm, -1 mm], [10 mm, -1 mm], [10 mm, 30 mm], [-10 mm, 30 mm], [-10 mm, 14 mm], [-18 mm, 10 mm]]) }
+  cable_well = cut(well_plan, depth: 18 mm, both: true)
+  // Groove under the base that carries the cable out the back
+  sketch run_plan on xy(8 mm) { run = rect(10 mm, 28 mm, center: [0, 22 mm]) }
+  cable_run = cut(run_plan, depth: 9 mm)
+}

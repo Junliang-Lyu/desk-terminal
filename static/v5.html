@@ -1,0 +1,122 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>阿米娅 · 终端</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#15171c;font-family:"Noto Sans SC",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}
+#stage{position:absolute;left:50%;top:50%;width:800px;height:390px;transform-origin:0 0}
+.a{position:absolute;box-sizing:border-box}
+/* 地板 */
+#floor{position:absolute;left:-200px;top:-200px;right:-200px;bottom:-200px;background-color:#23262d;
+background-image:linear-gradient(#15171c 3px,transparent 3px),linear-gradient(90deg,#15171c 3px,transparent 3px);background-size:74px 58px}
+.haz{width:92px;height:62px;border:3px solid #e2455a;transform:skewX(-12deg);opacity:.55}
+/* 主窗口 */
+#win{left:196px;top:96px;width:578px;height:258px;background:#e9eaf2;border:7px solid #2b1fb8;border-top-width:34px;box-shadow:0 0 22px rgba(96,70,255,.55),10px 12px 0 rgba(0,0,0,.35)}
+#win:after{content:"";position:absolute;left:0;right:0;bottom:0;height:60px;background:linear-gradient(transparent,#ee62d8)}
+#title{left:300px;top:-28px;color:#fff;font-weight:900;letter-spacing:3px;font-size:15px}
+.btn{top:-25px;width:18px;height:17px}
+.tag{background:#fff;color:#181a22;font-size:11px;font-weight:700;padding:2px 9px;border:2px solid #181a22}
+.pop{animation:pop .55s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{0%{transform:scale(.6,.05)}55%{transform:scale(1.05,1.07)}100%{transform:scale(1)}}
+/* 小人：从窗框里探出来 */
+#pet{left:214px;top:34px;width:314px;height:340px;z-index:5}
+#pet canvas,#pet img{display:block;width:100%;height:100%;object-fit:contain}
+#bubble{left:208px;top:40px;z-index:8;background:#fff;border:3px solid #181a22;border-radius:18px;padding:7px 14px;font-size:14px;font-weight:700;max-width:190px;color:#181a22;transform:rotate(-4deg)}
+#bubble:after{content:"";position:absolute;right:26px;bottom:-11px;border:8px solid transparent;border-top-color:#181a22;border-bottom:0}
+/* 文件夹卡片 */
+.folder{z-index:6;width:126px;height:118px;top:190px;border-radius:0 8px 8px 8px;text-align:center;color:#181a22;box-shadow:0 5px 0 rgba(30,20,90,.3);cursor:pointer}
+.folder:before{content:"";position:absolute;left:0;top:-13px;width:58px;height:14px;background:inherit;border-radius:8px 12px 0 0}
+.folder b{display:block;font-size:44px;line-height:50px;color:#1c23c9;font-weight:900}
+.folder span{display:block;font-size:14px;font-weight:700;margin-top:10px}
+.folder small{font-size:11px;color:#444}
+#f1{left:506px;background:#fff}#f2{left:642px;background:#ffe86a}
+#bar{left:10px;right:10px;bottom:8px;height:7px;background:rgba(0,0,0,.14);overflow:hidden}
+#bar i{display:block;height:100%;width:0;background:#1c23c9;transition:width .4s}
+/* 小电视 */
+#tv{left:34px;top:208px;width:134px;height:118px;background:linear-gradient(#3d7fd8,#1b3f86);border-radius:14px 14px 8px 8px;box-shadow:0 0 24px rgba(60,200,255,.6),8px 10px 0 #10224d;cursor:pointer;z-index:4}
+#scr{left:12px;top:16px;width:110px;height:78px;border:4px solid #3ff0ff;background:repeating-linear-gradient(#10131f 0,#10131f 3px,#1c2134 3px,#1c2134 5px);overflow:hidden}
+#mascot{left:26px;top:28px;width:50px;height:34px;background:#ff6fd0;border-radius:45% 45% 40% 40%;animation:bob 1.4s ease-in-out infinite}
+#mascot:before,#mascot:after{content:"";position:absolute;top:-19px;width:13px;height:26px;background:#ff6fd0;border-radius:50%}
+#mascot:before{left:8px;transform:rotate(-14deg)}#mascot:after{right:8px;transform:rotate(14deg)}
+#mascot i{position:absolute;top:13px;width:6px;height:8px;background:#10131f;border-radius:3px;animation:blink 3.5s infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+@keyframes blink{0%,93%,100%{transform:scaleY(1)}96%{transform:scaleY(.1)}}
+/* 弹出的特写小窗 */
+#cam{left:20px;top:22px;width:218px;height:132px;border:4px solid #ff8ad8;border-radius:14px;z-index:9;overflow:hidden;background:linear-gradient(#ff6fa8 0,#ff6fa8 34%,#2b36d6 34%,#2b36d6 62%,#eef 62%);transform:perspective(500px) rotateY(16deg) rotate(-4deg);display:none}
+#cam canvas{position:absolute;left:22px;top:4px;width:176px;height:191px}
+#cam.on{display:block;animation:camin .35s cubic-bezier(.2,1.7,.4,1)}
+@keyframes camin{0%{opacity:0;transform:perspective(500px) rotateY(16deg) rotate(-4deg) translateY(90px) scale(.2)}}
+/* 贴纸与特效 */
+.star{width:30px;height:30px;z-index:7;background:#38e8ff;-webkit-clip-path:polygon(50% 0,60% 40%,100% 50%,60% 60%,50% 100%,40% 60%,0 50%,40% 40%);animation:tw 1.8s ease-in-out infinite}
+@keyframes tw{50%{transform:scale(.55) rotate(20deg)}}
+.chev{z-index:7;color:#38e8ff;font-weight:900;font-size:24px;line-height:13px;text-align:center;animation:bob 1s ease-in-out infinite}
+#stamp{left:470px;top:104px;z-index:10;font-size:46px;font-weight:900;font-style:italic;color:#3dffb4;-webkit-text-stroke:2px #0b3b2c;display:none;transform:rotate(-8deg)}
+#stamp.on{display:block;animation:pop .5s}
+.bit{position:absolute;z-index:11;width:11px;height:11px;pointer-events:none;animation:fly 1.1s ease-out forwards}
+@keyframes fly{100%{transform:translate(var(--x),var(--y)) rotate(500deg);opacity:0}}
+#clock{right:14px;top:10px;color:#cfd4e6;font-size:30px;font-weight:900;letter-spacing:2px}
+</style></head><body>
+<div id="stage">
+<div id="floor"></div>
+<div class="a haz" style="left:300px;top:8px"></div><div class="a haz" style="left:430px;top:8px"></div>
+<div class="a" id="clock"></div>
+<div class="a" id="win"><div class="a" id="title">AMIYA</div>
+ <div class="a btn" style="right:28px;background:#ee3fd0"></div><div class="a btn" style="right:5px;background:#2fd8e8"></div></div>
+<div class="a tag" style="left:622px;top:84px;z-index:3">PRTS 在线</div>
+<div class="a" id="pet"></div>
+<div class="a" id="bubble">博士，欢迎回来。</div>
+<div class="a folder" id="f1"><span>理智</span><b id="san">96</b><small id="sanSub">上限 135</small><div class="a" id="bar"><i></i></div></div>
+<div class="a folder" id="f2"><span>日常</span><b id="day">2/5</b><small id="daySub">长按 · 交给我</small></div>
+<div class="a" id="tv"><div class="a" id="scr"><div class="a" id="mascot"><i style="left:13px"></i><i style="right:13px"></i></div></div></div>
+<div class="a" id="cam"><canvas width="192" height="208"></canvas></div>
+<div class="a star" style="left:756px;top:92px"></div><div class="a star" style="left:20px;top:188px;animation-delay:.6s;background:#c56bff"></div><div class="a star" style="left:232px;top:316px;animation-delay:1.1s"></div>
+<div class="a chev" style="left:536px;top:58px">︿<br>︿<br>︿</div>
+<div class="a" id="stamp">PERFECT!</div>
+</div>
+<script>
+var $=function(i){return document.getElementById(i)};
+var stage=$('stage');
+function fit(){var s=Math.min(innerWidth/800,innerHeight/390);stage.style.transform='scale('+s+') translate(-50%,-50%)'}
+addEventListener('resize',fit);fit();
+/* 桌宠图集 */
+var ROW={idle:0,wave:3,jump:4,fail:5,wait:6,work:7,review:8},CW=192,CH=208,sheet=null,frames=[],state='idle',f=0,timer=null,camState=null;
+var main=document.createElement('canvas');main.width=CW;main.height=CH;
+var cam=$('cam').firstElementChild;
+var img=new Image();
+img.onload=function(){sheet=img;var c=document.createElement('canvas');c.width=img.width;c.height=img.height;var g=c.getContext('2d');g.drawImage(img,0,0);
+ for(var r=0;r<Math.floor(img.height/CH);r++){var n=0;for(var i=0;i<8;i++){var d=g.getImageData(i*CW,r*CH,CW,CH).data,any=false;for(var p=3;p<d.length;p+=64)if(d[p]>20){any=true;break}if(any)n=i+1}frames[r]=n||1}
+ $('pet').appendChild(main);draw()};
+img.onerror=function(){var i=new Image();i.src='v3/chibi.png';$('pet').appendChild(i)};
+img.src='amiya/spritesheet.webp';
+function paint(cv,st){var r=ROW[st];if(!frames[r])r=0;var g=cv.getContext('2d');g.clearRect(0,0,CW,CH);g.drawImage(sheet,(f%frames[r])*CW,r*CH,CW,CH,0,0,CW,CH)}
+function draw(){if(sheet){paint(main,state);if(camState)paint(cam,camState)}}
+setInterval(function(){f++;draw()},170);
+function act(st,ms){state=st;f=0;draw();clearTimeout(timer);if(ms)timer=setTimeout(function(){state='idle';f=0},ms)}
+/* 特效 */
+function say(t){var b=$('bubble');b.textContent=t;b.className='a';void b.offsetWidth;b.className='a pop'}
+function bounce(){var w=$('win');w.className='a';void w.offsetWidth;w.className='a pop'}
+function burst(x,y,n){var cs=['#38e8ff','#ee3fd0','#ffe86a','#3dffb4'];for(var i=0;i<n;i++){var e=document.createElement('div');e.className='bit';e.style.left=x+'px';e.style.top=y+'px';e.style.background=cs[i%4];
+ var a=Math.random()*6.28,d=60+Math.random()*150;e.style.setProperty('--x',Math.cos(a)*d+'px');e.style.setProperty('--y',(Math.sin(a)*d-40)+'px');stage.appendChild(e);setTimeout(function(z){stage.removeChild(z)},1150,e)}}
+function stamp(){var s=$('stamp');s.className='a on';setTimeout(function(){s.className='a'},2600)}
+/* 数据（演示值） */
+var san=96,MAX=135,done=2,busy=false;
+function render(){$('san').textContent=san;document.querySelector('#bar i').style.width=(san/MAX*100)+'%';$('day').textContent=done+'/5';$('f1').style.background=san>=MAX?'#ffb1dd':'#fff'}
+render();
+/* 电视：弹特写 */
+var shots=[['wave','博士，看这边！'],['jump','嘿嘿，被发现了。'],['review','作战记录我都整理好了。'],['wait','要不要休息一下？']],si=0,camT=null;
+$('tv').onclick=function(){var s=shots[si++%shots.length];camState=s[0];f=0;var c=$('cam');c.className='a';void c.offsetWidth;c.className='a on';draw();say(s[1]);burst(100,210,14);
+ clearTimeout(camT);camT=setTimeout(function(){c.className='a';camState=null},3000)};
+$('pet').onclick=function(){if(busy)return;var h=new Date().getHours();act('wave',1600);say(h>=23||h<5?'这么晚了，博士该睡了。':'我在呢，博士。');burst(370,170,10)};
+/* 理智：点一下演示回满 */
+$('f1').onclick=function(){if(busy)return;san=san>=MAX?96:MAX;render();if(san>=MAX){bounce();act('jump',2000);say('博士，理智回满了！');burst(570,230,26)}else say('收到，理智已消耗。')};
+/* 日常：长按 */
+var hold=null;
+function run(){if(busy)return;if(done>=5){done=2;render();$('daySub').textContent='长按 · 交给我';say('重新来一遍演示。');return}
+ busy=true;bounce();act('work');say('交给我吧。');$('daySub').textContent='执行中…';
+ var t=setInterval(function(){done++;render();burst(704,240,8);if(done>=5){clearInterval(t);busy=false;act('jump',2400);bounce();stamp();say('全部完成！');$('daySub').textContent='今天辛苦啦';burst(380,190,40)}},1300)}
+var f2=$('f2');
+function down(e){e.preventDefault();f2.style.transform='scale(.93)';hold=setTimeout(run,700)}
+function up(){f2.style.transform='';clearTimeout(hold)}
+f2.addEventListener('touchstart',down);f2.addEventListener('mousedown',down);
+['touchend','touchcancel','mouseup','mouseleave'].forEach(function(n){f2.addEventListener(n,up)});
+function clk(){var d=new Date();$('clock').textContent=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}
+clk();setInterval(clk,5000);
+</script></body></html>

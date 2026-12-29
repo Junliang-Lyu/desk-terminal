@@ -1,0 +1,10 @@
+partdown 3
+part "Orange bar" {
+  material "PLA"
+  color "#e07b39"
+  made by print
+  param shift = 0 mm in 0..20 mm "Position"
+  sketch plan on xy { a = polygon([[11.15 mm + shift, -5.85 mm], [13.85 mm + shift, -5.85 mm], [18.8 mm + shift, 5.85 mm], [16.1 mm + shift, 5.85 mm]]) }
+  bar = extrude(plan, 1.8 mm)
+  frame back = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}

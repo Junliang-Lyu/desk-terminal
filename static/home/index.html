@@ -1,0 +1,106 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>值班室</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0b14;font-family:"Noto Sans SC",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;color:#fff}
+#stage{position:absolute;left:50%;top:50%;width:800px;height:390px;transform-origin:0 0}
+#world{position:absolute;left:0;top:0;width:800px;height:390px;overflow:hidden;transition:transform .55s cubic-bezier(.6,0,.25,1),opacity .45s ease}
+#world div,.a{position:absolute}
+/* 房间：暂用现有素材 */
+#room{left:0;top:0;width:800px;height:390px;background-color:#14153a;background-image:linear-gradient(rgba(110,90,255,.16) 2px,transparent 2px),linear-gradient(90deg,rgba(110,90,255,.16) 2px,transparent 2px);background-size:40px 40px;transition:transform 1s cubic-bezier(.4,0,.2,1),filter 1s;transform-origin:50% 62%}
+#room img{position:absolute;display:block}
+#floor{left:0;top:262px;width:800px;height:128px;background:linear-gradient(#232468,#0d0e26);border-top:3px solid #2b2fd0}
+.near #room{transform:scale(1.12);filter:brightness(.55)}
+#cv{position:absolute;left:0;top:0;width:800px;height:390px;pointer-events:none}
+#clk{position:absolute;left:22px;top:14px;font-size:34px;font-weight:900;font-style:italic;text-shadow:0 2px 8px #000}
+.mini{position:absolute;right:20px;font-size:12px;line-height:20px;text-align:right;text-shadow:0 1px 4px #000;opacity:.8}
+.mini b{font-size:19px;font-style:italic;margin-left:6px}
+.go{position:absolute;top:150px;width:170px;padding:12px 0;text-align:center;border:3px solid;cursor:pointer;opacity:0;pointer-events:none;transition:opacity .35s,transform .45s cubic-bezier(.2,1.4,.4,1);z-index:6;background:rgba(10,10,22,.86)}
+.go b{display:block;font-size:30px;font-style:italic;line-height:36px}.go span{display:block;font-size:11px;opacity:.75;line-height:17px}.go em{font-style:normal;font-weight:900;letter-spacing:4px;font-size:13px}
+#d1{left:26px;border-color:#38e8ff;color:#c9f8ff;transform:translateX(-70px)}
+#d2{right:26px;border-color:#f5e11a;color:#f5e11a;transform:translateX(70px)}
+.near .go{opacity:1;pointer-events:auto}.near #d1,.near #d2{transform:none}
+.near .mini{opacity:0}.mini{transition:opacity .3s}
+#touch{position:absolute;left:0;top:0;width:800px;height:390px;z-index:3}
+.bubble{position:absolute;left:400px;z-index:7;background:#fff;color:#111;border:3px solid #111;border-radius:18px;padding:4px 14px;font-size:14px;font-weight:700;opacity:0;transform:translateX(-50%) scale(.5);transition:all .25s cubic-bezier(.3,1.6,.6,1);white-space:nowrap;pointer-events:none}
+.bubble.on{opacity:1;transform:translateX(-50%)}
+/* 次级页面 */
+.page{position:absolute;left:0;top:0;width:100%;height:100%;border:0;opacity:0;visibility:hidden;transform:scale(.72);transition:opacity .4s ease .18s,transform .5s cubic-bezier(.2,.9,.3,1) .18s,visibility 0s linear .6s;background:#0d0e24}
+.page.open{opacity:1;visibility:visible;transform:none;transition:opacity .4s ease .18s,transform .5s cubic-bezier(.2,.9,.3,1) .18s}
+#end{background:#1b1c18;z-index:10}
+#end .box{position:absolute;left:50%;top:50%;width:420px;margin:-130px 0 0 -210px;border:3px solid #f5e11a;background:#10110d;padding:20px 26px;height:220px}
+#end h1{margin:0;font-size:15px;letter-spacing:5px;color:#f5e11a}
+#end .big{font-size:70px;font-weight:900;font-style:italic;line-height:90px}#end .big small{font-size:24px;opacity:.5}
+#end p{margin:4px 0;font-size:15px;color:#c9cab8}
+#eb{position:absolute;right:26px;bottom:18px;border:2px solid #f5e11a;color:#f5e11a;padding:6px 20px;font-weight:900;cursor:pointer}
+#frame{z-index:9}
+</style></head><body>
+<div id="stage">
+<div id="world">
+ <div id="room"><img src="../closure/img/img_logo.png" style="left:40px;top:64px;width:150px;opacity:.35"><img src="../closure/img/bg_open.png" style="left:232px;top:44px;width:200px"><div id="floor" style="position:absolute"></div><img src="../closure/img/board_main.png" style="left:470px;top:218px;width:330px;height:54px"></div>
+ <canvas id="cv"></canvas>
+ <div id="touch"></div>
+ <div id="clk"></div>
+ <div class="mini" id="m1" style="top:14px">理智<b>--</b></div>
+ <div class="mini" id="m2" style="top:38px;color:#f5e11a">终末地<b>--</b></div>
+ <div class="go" id="d1"><em>罗德岛</em><b>--</b><span></span><span></span></div>
+ <div class="go" id="d2"><em>终末地</em><b>--</b><span></span><span></span></div>
+ <div class="bubble" id="b1" style="top:40px"></div>
+</div>
+</div>
+<iframe class="page" id="frame"></iframe>
+<div class="page" id="end"><div class="box"><h1>终末地 · 体力</h1><div class="big" id="en">--</div><p id="ee"></p><p id="ed"></p><p style="opacity:.55;font-size:12px">这一页还没做，先放着数字。</p><div id="eb">返回</div></div></div>
+<script src="../closure/lib/pixi.min.js"></script><script src="../closure/lib/pixi-spine.umd.js"></script>
+<script>
+function $(i){return document.getElementById(i)}
+var stage=$('stage'),world=$('world'),big=null,opened=null,wasFull={},near=false,idle=null,move=null;
+function fit(){var s=Math.min(innerWidth/800,innerHeight/390);stage.style.transform='scale('+s+') translate(-50%,-50%)'}
+addEventListener('resize',fit);fit();
+/* 她在房间里的几个位置 [x, y, 大小] */
+var FAR=[[560,268,.3],[150,276,.33],[332,262,.27],[680,300,.38]],FRONT=[400,436,1.02],pos=FAR[0].slice(),spot=0;
+function place(){if(!big)return;big.x=pos[0];big.y=pos[1];big.scale.set(pos[2])}
+function anim(n,loop){if(!big)return;big.state.setAnimation(0,n,!!loop);if(!loop)big.state.addAnimation(0,'Idle',true,0)}
+function goTo(to,ms,done){var from=pos.slice(),t0=Date.now(),hops=Math.max(2,Math.round(ms/300));cancelAnimationFrame(move);
+ (function step(){var k=Math.min(1,(Date.now()-t0)/ms),e=k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2;
+  for(var i=0;i<3;i++)pos[i]=from[i]+(to[i]-from[i])*e;place();
+  if(big&&k<1)big.y-=Math.abs(Math.sin(k*Math.PI*hops))*34*pos[2];
+  if(k<1)move=requestAnimationFrame(step);else if(done)done()})()}
+try{var app=new PIXI.Application({view:$('cv'),width:800,height:390,backgroundAlpha:0,antialias:true,resolution:Math.min(devicePixelRatio||1,2),autoDensity:true});
+ PIXI.Loader.shared.add('c','../closure/closure.json').load(function(l,r){if(!r.c.spineData)return;big=new PIXI.spine.Spine(r.c.spineData);big.stateData.defaultMix=.2;anim('Idle',true);place();app.stage.addChild(big)})}catch(e){}
+function say(t){var b=$('b1');b.textContent=t;b.className='bubble on';clearTimeout(b.t);b.t=setTimeout(function(){b.className='bubble'},2800)}
+function sfx(a,b){try{if(localStorage.getItem('mute')==='1')return}catch(e){}var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;if(!sfx.c)sfx.c=new AC();var ac=sfx.c;ac.resume();var t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+ o.type='sine';o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+.35);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.1,t+.08);g.gain.exponentialRampToValueAtTime(.0001,t+.4);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.42)}
+function rest(){clearTimeout(idle);idle=setTimeout(leave,20000)}
+function come(){if(near){anim('Interact');say(['怎么啦，博士？','要进哪边？','别光戳我呀。'][Math.random()*3|0]);rest();return}
+ near=true;sfx(300,620);world.classList.add('near');$('b1').className='bubble';
+ goTo(FRONT,900,function(){anim('Happy');var h=new Date().getHours();say(h>=23||h<5?'这么晚还不睡？':wasFull.a?'理智满啦，快去用掉。':'博士，你叫我？')});rest()}
+function leave(){if(!near)return;near=false;clearTimeout(idle);world.classList.remove('near');$('b1').className='bubble';sfx(520,260);goTo(FAR[spot],800)}
+/* 没人叫她时，隔一阵换个地方待着 */
+setInterval(function(){if(near||opened||!big)return;if(Math.random()<.55){var n=(spot+1+(Math.random()*(FAR.length-1)|0))%FAR.length;spot=n;goTo(FAR[n],1800)}else anim(Math.random()<.5?'Special_A':'Special_B')},9000);
+$('touch').onclick=function(e){var r=stage.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*800,y=(e.clientY-r.top)/r.height*390;
+ var onHer=Math.abs(x-pos[0])<170*pos[2]&&y>pos[1]-300*pos[2]&&y<pos[1]+20;
+ if(near&&!onHer)leave();else come()};
+function hm(sec){var m=Math.max(0,Math.ceil(sec/60));return (m/60|0)+'h'+('0'+m%60).slice(-2)+'m'}
+function eta(g){return g.cur>=g.max?'已回满':g.fullAt?'回满还要 '+hm(g.fullAt-Date.now()/1000):''}
+function card(id,mid,g,msg){var e=$(id),s=e.getElementsByTagName('span');e.getElementsByTagName('b')[0].textContent=g?g.cur+'/'+g.max:'--';
+ $(mid).lastChild.textContent=g?(g.cur>=g.max?'已满':g.cur+'/'+g.max):'--';s[0].textContent=g?eta(g):msg;s[1].textContent=g&&g.daily?'每日 '+g.daily[0]+' / '+g.daily[1]:''}
+function apply(d){var k=d.skland,a=k.arknights,f=k.endfield,msg=k.error||'读取中…';card('d1','m1',a,msg);card('d2','m2',f,msg);
+ var fa=!!a&&a.cur>=a.max,ff=!!f&&f.cur>=f.max;
+ if(fa&&wasFull.a===false){come();say('博士！理智满啦！')}else if(ff&&wasFull.f===false){come();say('终末地体力满了哦。')}
+ if(a)wasFull.a=fa;if(f)wasFull.f=ff;
+ $('en').innerHTML=f?f.cur+'<small> / '+f.max+'</small>':'--';$('ee').textContent=f?eta(f):msg;$('ed').textContent=f&&f.daily?'每日活跃度 '+f.daily[0]+' / '+f.daily[1]:''}
+function poll(){var x=new XMLHttpRequest();x.open('GET','/api/status');x.timeout=20000;
+ x.onload=function(){try{apply(JSON.parse(x.responseText))}catch(e){}};
+ x.onerror=x.ontimeout=function(){card('d1','m1',null,'电脑端没开');card('d2','m2',null,'电脑端没开')};
+ x.onloadend=function(){setTimeout(poll,5000)};x.send()}
+poll();
+function clk(){var d=new Date();$('clk').textContent=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}clk();setInterval(clk,5000);
+/* 进入 / 返回次级页面 */
+var frame=$('frame');frame.src='../closure/index.html'+location.hash;
+function open_(which,ox,oy){if(opened)return;clearTimeout(idle);opened=which==='a'?frame:$('end');sfx(260,720);
+ world.style.transformOrigin=ox+'px '+oy+'px';world.style.transform='scale(3)';world.style.opacity='0';opened.classList.add('open')}
+function close_(){if(!opened)return;opened.classList.remove('open');opened=null;sfx(600,240);world.style.transform='';world.style.opacity='';leave()}
+$('d1').onclick=function(){open_('a',110,195)};
+$('d2').onclick=function(){open_('e',690,195)};
+$('eb').onclick=close_;
+addEventListener('message',function(e){if(e.origin===location.origin&&e.data==='home')close_()});
+</script></body></html>

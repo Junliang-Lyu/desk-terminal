@@ -1,0 +1,123 @@
+<!doctype html><html lang="zh"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no"><title>值班室</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#0b0b14;font-family:"Noto Sans SC",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;color:#fff}
+#stage{position:absolute;left:50%;top:50%;width:800px;height:390px;transform-origin:0 0}
+#world{position:absolute;left:0;top:0;width:800px;height:390px;overflow:hidden;transition:transform .55s cubic-bezier(.6,0,.25,1),opacity .45s ease}
+#world div,.a{position:absolute}
+/* 两半房间 */
+#rh{left:0;top:0;width:440px;height:390px;background-color:#14153a;background-image:linear-gradient(rgba(110,90,255,.2) 2px,transparent 2px),linear-gradient(90deg,rgba(110,90,255,.2) 2px,transparent 2px);background-size:36px 36px}
+#ef{left:360px;top:0;width:440px;height:390px;background-color:#1b1c18;background-image:linear-gradient(rgba(255,255,255,.05) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.05) 1px,transparent 1px);background-size:44px 44px;
+ -webkit-clip-path:polygon(80px 0,100% 0,100% 100%,0 100%);clip-path:polygon(80px 0,100% 0,100% 100%,0 100%)}
+#seam{left:396px;top:-10px;width:6px;height:412px;background:#f5e11a;transform:rotate(11.6deg);box-shadow:-6px 0 0 #2b2fd0}
+#fl1{left:0;top:330px;width:420px;height:60px;background:#0f1030;border-top:4px solid #2b2fd0}
+#fl2{left:375px;top:330px;width:425px;height:60px;background:#12130f;border-top:4px solid #f5e11a}
+#haz{left:378px;top:372px;width:422px;height:18px;background:repeating-linear-gradient(-45deg,#f5e11a 0 12px,#12130f 12px 24px);opacity:.75}
+.tag{top:14px;font-size:13px;font-weight:900;letter-spacing:5px;padding:2px 10px}
+#clk{left:345px;top:8px;width:110px;text-align:center;font-size:26px;font-weight:900;font-style:italic;background:#0b0b14;line-height:36px;border:2px solid #fff;z-index:6}
+/* 读数 */
+.read{top:42px;width:150px}
+.read b{display:block;font-size:46px;line-height:48px;font-style:italic}
+.read b small{font-size:17px;opacity:.55}
+.read span{display:block;font-size:12px;line-height:18px;opacity:.75}
+/* 培养罐 */
+#tank{left:300px;top:146px;width:76px;height:176px;border:3px solid #8ff4ff;border-radius:38px 38px 10px 10px;background:rgba(143,244,255,.07);overflow:hidden}
+#liq{left:0;right:0;bottom:0;height:0;background:linear-gradient(#38e8ff,#2b2fd0);transition:height 1.2s cubic-bezier(.3,1.4,.6,1)}
+#liq:before{content:'';position:absolute;left:-30px;right:-30px;top:-5px;height:10px;background:radial-gradient(ellipse at 50% 100%,#8ff4ff 55%,transparent 58%) 0 0/30px 10px;animation:wave 1.6s linear infinite}
+@keyframes wave{100%{transform:translateX(30px)}}
+#tank i{position:absolute;bottom:4px;width:7px;height:7px;border:1px solid #dffcff;border-radius:50%;animation:bub 3s linear infinite;opacity:0}
+@keyframes bub{15%{opacity:.9}100%{transform:translateY(-150px);opacity:0}}
+#cap{left:292px;top:320px;width:98px;height:14px;background:#2b2fd0;border-top:2px solid #8ff4ff}
+/* 储能柱 */
+#pillar{left:690px;top:146px;width:66px;height:180px;border:3px solid #f5e11a;background:#0f100c}
+#pillar u{position:absolute;left:6px;right:6px;height:13px;background:#2c2d22;transition:background .3s}
+#pillar u.on{background:#f5e11a;box-shadow:0 0 8px rgba(245,225,26,.7)}
+#cap2{left:682px;top:320px;width:88px;height:14px;background:#f5e11a}
+.full #tank{box-shadow:0 0 22px #38e8ff}.full #tank i{animation-duration:1.1s}
+.full2 #pillar{animation:flash 1s ease-in-out infinite}@keyframes flash{50%{box-shadow:0 0 26px #f5e11a}}
+/* 人物 */
+#cv{position:absolute;left:0;top:0;width:800px;height:390px;pointer-events:none}
+#pl{left:470px;top:150px;width:180px;height:184px}
+#pl img{position:absolute;left:0;bottom:0;width:180px;height:184px;object-fit:contain;animation:bob 3.2s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-6px)}}
+#holo{left:30px;top:18px;width:120px;height:160px;border:2px dashed rgba(245,225,26,.55);text-align:center;font-size:12px;line-height:19px;color:#f5e11a;animation:bob 3.2s ease-in-out infinite}
+#holo p{margin:56px 0 0}
+.door{position:absolute;top:0;height:390px;width:400px;z-index:5;cursor:pointer}
+.bubble{position:absolute;z-index:7;background:#fff;color:#111;border:3px solid #111;border-radius:18px;padding:3px 12px;font-size:13px;font-weight:700;opacity:0;transform:scale(.5);transition:all .25s cubic-bezier(.3,1.6,.6,1);white-space:nowrap;pointer-events:none}
+.bubble.on{opacity:1;transform:scale(1)}
+/* 次级页面 */
+.page{position:absolute;left:0;top:0;width:100%;height:100%;border:0;opacity:0;visibility:hidden;transform:scale(.72);transition:opacity .4s ease .18s,transform .5s cubic-bezier(.2,.9,.3,1) .18s,visibility 0s linear .6s;background:#0d0e24}
+.page.open{opacity:1;visibility:visible;transform:none;transition:opacity .4s ease .18s,transform .5s cubic-bezier(.2,.9,.3,1) .18s}
+#end{background:#1b1c18;z-index:10}
+#end .box{position:absolute;left:50%;top:50%;width:420px;margin:-130px 0 0 -210px;border:3px solid #f5e11a;background:#10110d;padding:20px 26px;height:220px}
+#end h1{margin:0;font-size:15px;letter-spacing:5px;color:#f5e11a}
+#end .big{font-size:70px;font-weight:900;font-style:italic;line-height:90px}#end .big small{font-size:24px;opacity:.5}
+#end p{margin:4px 0;font-size:15px;color:#c9cab8}
+#eb{position:absolute;right:26px;bottom:18px;border:2px solid #f5e11a;color:#f5e11a;padding:6px 20px;font-weight:900;cursor:pointer}
+#frame{z-index:9}
+</style></head><body>
+<div id="stage">
+<div id="world">
+ <div id="rh"></div><div id="ef"></div><div id="fl1"></div><div id="fl2"></div><div id="haz"></div><div id="seam"></div>
+ <div class="tag" style="left:14px;background:#2b2fd0">罗德岛</div>
+ <div class="tag" style="right:14px;background:#f5e11a;color:#111">终末地</div>
+ <div id="clk"></div>
+ <div class="read" id="r1" style="left:18px"><b>--</b><span></span><span></span></div>
+ <div class="read" id="r2" style="right:18px;text-align:right;color:#f5e11a"><b>--</b><span></span><span></span></div>
+ <div id="tank"><div id="liq"></div><i style="left:14px"></i><i style="left:36px;animation-delay:1s"></i><i style="left:54px;animation-delay:2s"></i></div><div id="cap"></div>
+ <div id="pillar"></div><div id="cap2"></div>
+ <canvas id="cv"></canvas>
+ <div id="pl"><div id="holo"><p>佩丽卡<br>还没入场</p></div></div>
+ <div class="bubble" id="b1" style="left:120px;top:132px"></div>
+ <div class="bubble" id="b2" style="left:500px;top:132px"></div>
+ <div class="door" id="d1" style="left:0"></div><div class="door" id="d2" style="left:400px"></div>
+</div>
+</div>
+<iframe class="page" id="frame"></iframe>
+<div class="page" id="end"><div class="box"><h1>终末地 · 体力</h1><div class="big" id="en">--</div><p id="ee"></p><p id="ed"></p><p style="opacity:.55;font-size:12px">这一页还没做，先放着数字。</p><div id="eb">返回</div></div></div>
+<script src="../closure/lib/pixi.min.js"></script><script src="../closure/lib/pixi-spine.umd.js"></script>
+<script>
+function $(i){return document.getElementById(i)}
+var stage=$('stage'),world=$('world'),big=null,opened=null,wasFull={};
+function fit(){var s=Math.min(innerWidth/800,innerHeight/390);stage.style.transform='scale('+s+') translate(-50%,-50%)'}
+addEventListener('resize',fit);fit();
+var cells='';for(var i=0;i<10;i++)cells+='<u style="bottom:'+(6+i*17)+'px"></u>';$('pillar').innerHTML=cells;
+try{var app=new PIXI.Application({view:$('cv'),width:800,height:390,backgroundAlpha:0,antialias:true,resolution:Math.min(devicePixelRatio||1,2),autoDensity:true});
+ PIXI.Loader.shared.add('c','../closure/closure.json').load(function(l,r){if(!r.c.spineData)return;big=new PIXI.spine.Spine(r.c.spineData);big.scale.set(.6);big.x=205;big.y=338;big.stateData.defaultMix=.2;big.state.setAnimation(0,'Idle',true);app.stage.addChild(big)})}catch(e){}
+function play(n){if(!big)return;big.state.setAnimation(0,n,false);big.state.addAnimation(0,'Idle',true,0)}
+/* 佩丽卡插槽：把 perlica.gif / .webp / .png 放进 static/home 就会出现 */
+(function(list){function next(){var n=list.shift();if(!n)return;var m=new Image();m.onload=function(){$('pl').innerHTML='';$('pl').appendChild(m)};m.onerror=next;m.src=n}next()})(['perlica.gif','perlica.webp','perlica.png']);
+function say(id,t){var b=$(id);b.textContent=t;b.className='bubble on';clearTimeout(b.t);b.t=setTimeout(function(){b.className='bubble'},2600)}
+function hm(sec){var m=Math.max(0,Math.ceil(sec/60));return (m/60|0)+'h'+('0'+m%60).slice(-2)+'m'}
+function eta(g){return g.cur>=g.max?'已回满':g.fullAt?'回满还要 '+hm(g.fullAt-Date.now()/1000):''}
+function read(id,g,msg){var e=$(id),s=e.getElementsByTagName('span');e.firstChild.innerHTML=g?g.cur+'<small>/'+g.max+'</small>':'--';
+ s[0].textContent=g?eta(g):msg;s[1].textContent=g&&g.daily?'每日 '+g.daily[0]+' / '+g.daily[1]:''}
+function apply(d){var k=d.skland,a=k.arknights,f=k.endfield,msg=k.error||'读取中…';
+ read('r1',a,msg);read('r2',f,msg);
+ $('liq').style.height=a?Math.min(100,a.cur/a.max*100)+'%':'0';
+ var on=f?Math.round(Math.min(1,f.cur/f.max)*10):0,u=$('pillar').children;for(var i=0;i<10;i++)u[i].className=i<on?'on':'';
+ var fa=!!a&&a.cur>=a.max,ff=!!f&&f.cur>=f.max;world.classList.toggle('full',fa);world.classList.toggle('full2',ff);
+ if(fa&&wasFull.a===false){say('b1','理智满啦！');play('Happy')}if(ff&&wasFull.f===false)say('b2','体力满了哦。');
+ if(a)wasFull.a=fa;if(f)wasFull.f=ff;
+ $('en').innerHTML=f?f.cur+'<small> / '+f.max+'</small>':'--';$('ee').textContent=f?eta(f):msg;$('ed').textContent=f&&f.daily?'每日活跃度 '+f.daily[0]+' / '+f.daily[1]:''}
+function poll(){var x=new XMLHttpRequest();x.open('GET','/api/status');x.timeout=20000;
+ x.onload=function(){try{apply(JSON.parse(x.responseText))}catch(e){}};
+ x.onerror=x.ontimeout=function(){read('r1',null,'电脑端没开');read('r2',null,'电脑端没开')};
+ x.onloadend=function(){setTimeout(poll,5000)};x.send()}
+poll();
+function clk(){var d=new Date();$('clk').textContent=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)}clk();setInterval(clk,5000);
+/* 切换音 */
+var AC=window.AudioContext||window.webkitAudioContext,ac=null;
+function whoosh(a,b){try{if(!AC||localStorage.getItem('mute')==='1')return}catch(e){}if(!AC)return;if(!ac)ac=new AC();ac.resume();var t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();
+ o.type='sine';o.frequency.setValueAtTime(a,t);o.frequency.exponentialRampToValueAtTime(b,t+.35);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.1,t+.08);g.gain.exponentialRampToValueAtTime(.0001,t+.4);o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+.42)}
+/* 推进 / 拉远 */
+var frame=$('frame');frame.src='../closure/index.html'+location.hash;
+function open_(which,ox,oy){if(opened)return;opened=which==='a'?frame:$('end');whoosh(260,720);
+ world.style.transformOrigin=ox+'px '+oy+'px';world.style.transform='scale(3)';world.style.opacity='0';opened.classList.add('open')}
+function close_(){if(!opened)return;opened.classList.remove('open');opened=null;whoosh(600,240);world.style.transform='';world.style.opacity='';play('Interact')}
+$('d1').onclick=function(){play('Interact');open_('a',300,230)};
+$('d2').onclick=function(){open_('e',650,230)};
+$('eb').onclick=close_;
+addEventListener('message',function(e){if(e.origin===location.origin&&e.data==='home')close_()});
+setInterval(function(){if(!opened&&Math.random()<.5)play(Math.random()<.5?'Special_A':'Special_B')},14000);
+</script></body></html>

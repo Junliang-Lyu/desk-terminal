@@ -1,0 +1,93 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><title>主界面</title>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#000;color:#fff;font-family:serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#stage{position:absolute;width:1920px;height:1022px;left:50%;top:50%;transform-origin:0 0;touch-action:none}
+#stage>*{position:absolute}
+video,#fx{left:0;top:0;width:1920px;height:1022px;pointer-events:none}
+#act{opacity:0;transition:opacity .5s}
+#glow{left:714px;top:396px;width:240px;height:240px;border-radius:50%;pointer-events:none;mix-blend-mode:screen;opacity:0;background:radial-gradient(circle,rgba(255,226,170,.85) 0,rgba(255,190,120,.3) 28%,rgba(160,140,255,0) 68%);transition:opacity 1.5s}
+#glow.full{animation:breathe 3s ease-in-out infinite}
+@keyframes breathe{50%{transform:scale(1.45)}}
+#ring{left:774px;top:456px;width:120px;height:120px;transform:rotate(-90deg);pointer-events:none;opacity:0;transition:opacity .6s}
+#num{left:634px;top:566px;width:400px;text-align:center;pointer-events:none;opacity:0;transform:translateY(8px);transition:opacity .9s,transform .9s;text-shadow:0 0 14px #1a1040,0 0 4px #000}
+#num.on{opacity:1;transform:none}
+#num b{display:block;font-weight:400;font-size:52px;letter-spacing:2px;line-height:60px}
+#num i{display:block;font-style:normal;font-size:24px;opacity:.85}
+#tagdot{left:1112px;top:372px;width:36px;height:36px;border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(circle,#fff 0,rgba(190,200,255,.6) 30%,rgba(190,200,255,0) 70%)}
+#tagdot.run{animation:blink 1.6s ease-in-out infinite}
+@keyframes blink{50%{opacity:1}}
+#clock{left:40px;top:80px;font-size:34px;letter-spacing:4px;opacity:.8;pointer-events:none;text-shadow:0 1px 6px #000}
+#hint{left:0;width:1920px;top:920px;text-align:center;font-size:24px;letter-spacing:2px;pointer-events:none;transition:opacity 1.5s;text-shadow:0 1px 6px #000,0 0 3px #000}
+#shade{position:fixed;left:0;top:0;width:100%;height:100%;background:#000;opacity:0;transition:opacity 2s;pointer-events:none}
+#page{position:fixed;left:0;top:0;width:100%;height:100%;border:0;display:none;background:#000;z-index:9}
+</style><body>
+<div id=stage>
+<video id=idle src=main_idle.mp4 poster=main_poster.jpg muted loop autoplay playsinline preload=auto></video>
+<video id=act src=main_act.mp4 playsinline preload=auto></video>
+<div id=glow></div>
+<svg id=ring viewBox="0 0 120 120"><circle id=arc cx=60 cy=60 r=54 fill=none stroke="#e8e0ff" stroke-width=3 stroke-linecap=round stroke-dasharray=339.3 /></svg>
+<div id=num><b></b><i></i></div><div id=tagdot></div><div id=clock></div>
+<div id=hint>点她或光球 · 点吊牌进日常 · 点小提琴专注</div>
+<canvas id=fx width=1920 height=1022></canvas>
+</div>
+<div id=shade></div><iframe id=page></iframe>
+<script>
+function $(i){return document.getElementById(i)}
+var stage=$('stage'),idle=$('idle'),act=$('act'),st=null,off=false,scale=1,touched=Date.now(),focusEnd=0,FOCUS=25*60000,playing=false,wasFull=null,numT,AC;
+function fit(){scale=Math.max(innerWidth/1920,innerHeight/1022);stage.style.transform='scale('+scale+') translate(-50%,-50%)'}
+addEventListener('resize',fit);fit();
+function kick(){if(idle.paused){var p=idle.play();if(p&&p.catch)p.catch(function(){})}}
+kick();
+/* 声音: 拨弦和到点提示 */
+function tone(f,t,d,v){var o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(v,AC.currentTime+t);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+t+d);o.connect(g);g.connect(AC.destination);o.start(AC.currentTime+t);o.stop(AC.currentTime+t+d)}
+function sound(n){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();AC.resume();for(var i=0;i<n.length;i++)tone(n[i],i*.14,1.4,.12)}catch(e){}}
+/* 理智 */
+function san(){return st&&st.skland&&st.skland.arknights}
+function num(big,small,ms){var n=$('num');n.firstChild.textContent=big;n.lastChild.textContent=small;n.className='on';clearTimeout(numT);numT=setTimeout(function(){n.className=''},ms||6000)}
+function showSan(){var g=san();if(off||!st)return num('—','电脑端没连上');if(!g)return num('—','理智暂时拿不到');
+ var s='理智已回满';if(g.cur<g.max&&g.fullAt){var d=new Date(g.fullAt*1000);s=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+' 回满';if(d.getDate()!==new Date().getDate())s='明天 '+s}
+ num(g.cur+' / '+g.max,s)}
+/* 互动: 她伸手碰光球 */
+var sanT;
+function play(sfx){if(playing)return;playing=true;act.currentTime=0;act.muted=!sfx;var p=act.play();
+ if(p&&p.catch)p.catch(function(){act.muted=true;act.play()});
+ sanT=setTimeout(showSan,2300)}
+act.onplaying=function(){act.style.opacity=1};
+act.ontimeupdate=function(){if(act.duration&&act.currentTime>act.duration-.6)act.style.opacity=0};
+act.onended=act.onerror=function(){act.style.opacity=0;playing=false};
+/* 专注 */
+function stopFocus(){focusEnd=0;$('ring').style.opacity=0}
+function violin(){if(focusEnd){stopFocus();sound([440,330]);num('专注结束','',2500)}else{focusEnd=Date.now()+FOCUS;$('ring').style.opacity=.9;sound([392,494,587,784]);num('专注 25 分钟','再点一次小提琴结束',3500)}}
+function tick(){var d=new Date(),n=Date.now();$('clock').textContent=('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2);
+ if(focusEnd){var left=focusEnd-n;$('arc').style.strokeDashoffset=339.3*(1-Math.max(0,left)/FOCUS);
+  if(left<=0){stopFocus();touched=n;sound([587,784,988,1175]);play(false);num('辛苦了','起来走一走吧',9000)}}
+ var away=st&&st.idle>900&&!focusEnd;$('shade').style.opacity=n-touched<30000?0:away?.7:focusEnd?.25:0}
+setInterval(tick,500);tick();
+function apply(){var g=san(),r=g&&g.max?Math.min(1,g.cur/g.max):0,full=r>=1;
+ $('glow').style.opacity=off?0:r*r;$('glow').className=full?'full':'';
+ $('tagdot').className=st&&st.maa&&st.maa.running?'run':'';
+ if(g){if(full&&wasFull===false){touched=Date.now();play(false)}wasFull=full}}
+function poll(){var r=new XMLHttpRequest();r.open('GET','/api/status');r.timeout=8000;
+ r.onload=function(){if(r.status!==200)return fail();off=false;st=JSON.parse(r.responseText);apply()};
+ r.onerror=r.ontimeout=fail;r.send()}
+function fail(){off=true;st=null;apply()}
+setInterval(poll,5000);poll();
+/* 点哪里做什么 (画面坐标) */
+function hit(x,y,cx,cy,rx,ry){return (x-cx)*(x-cx)/(rx*rx)+(y-cy)*(y-cy)/(ry*ry)<1}
+var sparks=[],ctx=$('fx').getContext('2d'),raf=0;
+function burst(x,y){for(var i=0;i<14;i++){var a=Math.random()*6.28,v=1+Math.random()*3;sparks.push({x:x,y:y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1,l:1,s:2+Math.random()*4})}if(!raf)raf=requestAnimationFrame(draw)}
+function draw(){ctx.clearRect(0,0,1920,1022);ctx.fillStyle='#fff3d6';sparks=sparks.filter(function(p){p.x+=p.vx;p.y+=p.vy;p.vy+=.05;p.l-=.022;if(p.l<=0)return false;ctx.globalAlpha=p.l;ctx.beginPath();ctx.moveTo(p.x,p.y-p.s*2);ctx.lineTo(p.x+p.s*.5,p.y);ctx.lineTo(p.x,p.y+p.s*2);ctx.lineTo(p.x-p.s*.5,p.y);ctx.fill();return true});raf=sparks.length?requestAnimationFrame(draw):0}
+stage.addEventListener('pointerdown',function(e){
+ var b=stage.getBoundingClientRect(),x=(e.clientX-b.left)/scale,y=(e.clientY-b.top)/scale;
+ var dim=+$('shade').style.opacity>0;touched=Date.now();kick();$('hint').style.opacity=0;tick();
+ if(dim)return;
+ if(hit(x,y,1130,395,75,95))return openPage();
+ if(hit(x,y,1062,645,75,105))return violin();
+ burst(x,y);
+ if(hit(x,y,900,500,300,290)){if(playing)showSan();else play(true)}});
+stage.addEventListener('contextmenu',function(e){e.preventDefault()});
+function openPage(){var p=$('page');if(!p.src)p.src='../closure/index.html'+location.hash;p.style.display='block'}
+addEventListener('message',function(e){if(e.origin===location.origin&&e.data==='home'){$('page').style.display='none';kick()}});
+addEventListener('click',function(){var d=document.documentElement,f=d.requestFullscreen||d.webkitRequestFullscreen;if(f&&!document.fullscreenElement&&!document.webkitFullscreenElement)f.call(d)});
+setTimeout(function(){$('hint').style.opacity=0},9000);
+</script></html>

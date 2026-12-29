@@ -1,0 +1,18 @@
+partdown 3
+part "Knob screen (reference)" {
+  material "6061-T6"
+  color "#4a4f57"
+  bought
+
+  // rough: simplified from the listed 66 mm x 22 mm; split between body and ring is guessed
+  sketch body_plan on xy { disc = circle(d: 63 mm) }
+  body = extrude(body_plan, 10 mm)
+  sketch ring_plan on xy(10 mm) { disc = circle(d: 66 mm) - spin(circle(d: 1.6 mm, center: [33.2 mm, 0]), count: 48) }
+  ring = extrude(ring_plan, 12 mm)
+  sketch screen_plan on xy(22 mm) { disc = circle(d: 46 mm) }
+  screen = extrude(screen_plan, 0.4 mm)
+  color screen.end "#16324a"
+  color screen.sides "#101418"
+
+  frame back = place(origin: [0, 0, 0], z: [0, 0, 1], x: [1, 0, 0])
+}
