@@ -49,7 +49,7 @@ Division of work: the PC collects data and runs rules and AI; the board only dis
 The key lives in `.key` (generated on first run); the URL is `.../static/knob/index.html#KEY`.
 
 ## Design decisions
-- Dailies screen: seven tasks in a ring around the character; tap one to add or remove it, hold the bottom to start; the knob moves the selection.
+- Dailies screen: seven tasks in a ring around the character; tap one to add or remove it, hold the bottom to start; the knob moves the selection. A spring-eased arc on the rim follows it; presses give feedback with small effects; banners appear when a run starts, finishes, or sanity is full. The owner prefers the original lively, tech-style colours; a toned-down version and a shine sweep were tried and rejected.
 - Three screens: home (clock, sanity ring and full time, Closure), PC, dailies. No separate sanity screen (the owner rejected it as redundant).
 - Speech: events are announced at once; small talk at least 30 minutes apart, and 2 hours for the same kind.
 - Privacy: only a category such as "gaming" or "coding" is kept. Window titles are never recorded or sent.
@@ -66,6 +66,31 @@ The key lives in `.key` (generated on first run); the URL is `.../static/knob/in
 - Claude: resource pack reading on the ESP32, JPEG decoding, double buffering, action scheduling, firmware integration.
 - Shared interface `DTPK v1`; **the spec is not written yet, GPT should add it to the repository first**. Phase one covers Closure only.
 - Reference figures: character frames 256×208 at top-left (52,96), background #0f1030 baked in; animations stored on the device, the PC sends only the action name; reserve 6MB, decode frame rate still to be tested. Re-check the partition size under Xiaozhi.
+
+## Engineering ideas worth borrowing (2026-12-29)
+Source: the release build of a third-party .NET desktop overlay tool. We only read types, methods and intermediate code (IL). It was not run, full source was not recovered, and nothing was benchmarked. Only general ideas are recorded here, none of its code or assets.
+Labels: **Confirmed** = seen directly in the IL; **Inferred** = guessed from call relationships, not checked line by line; **Suggestion** = a design proposal for this project, not implemented.
+
+### 1. One animation scheduler
+- Confirmed: UI transition animations share one timer, which stops when no animation (or control warm-up) is pending.
+- Confirmed: retargeting restarts from the current value with an ease-out curve; hidden controls, or a system with UI animations turned off, jump straight to the end value.
+- Inferred: overlay frame animations use their own timers, outside this scheduler.
+- Suggestion: one scheduler in the round-screen firmware, keeping only the latest target per property and stopping redraws when idle.
+
+### 2. Input beats transitions
+- Confirmed: page transitions composite snapshots of the old and new pages; a key press, wheel or mouse click during the transition cancels it at once.
+- Confirmed: if the control is too large or the snapshot fails, the transition is skipped. (It is not based on frame rate falling behind.)
+- Suggestion: fast knob turns must not queue animations; jump to the latest position. A transition is disposable and never blocks input.
+
+### 3. Pre-rendered frame animation
+- Confirmed: frames are packed in one file; compressed data is loaded up front, and each frame is decompressed on its own into preallocated, reused buffers.
+- Confirmed: frame data is stored as pixel runs so only non-empty parts are processed; layers are composited and presented once.
+- Confirmed: per-frame size limits are checked on load; an unreadable pack is logged and that animation disabled, while the program keeps running.
+- Suggestion (for DTPK v1): a frame index; independently decodable frames; a maximum frame size in the header so buffers can be allocated once; validation, falling back to a still image on a bad pack.
+
+### 4. State debouncing
+- Confirmed: a result must appear at least 3 times in a row and last a while (about 0.1-0.35 s depending on the state) before the state switches; a long sampling gap resets the count.
+- Suggestion: debounce jittery sources (sanity full, MAA status, foreground app category) before they drive expressions. `pc.py` already debounces the app category by 30 s.
 
 ## Status and what is unverified
 - The simulator and speech rules were tested only in the cloud with fake data.
